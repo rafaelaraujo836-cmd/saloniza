@@ -1,0 +1,349 @@
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
+import { Label } from "@/components/ui/label"
+import { BrandLogo } from "@/components/brand-logo"
+import { PrivacyLink } from "@/components/legal/privacy-link"
+import { createClient } from "@/lib/supabase/client"
+import { InstallSalonizaButton } from "@/components/pwa/install-saloniza"
+import { getSupabaseEnv } from "@/lib/supabase/env"
+
+const SAVED_LOGINS_KEY = "salon-saved-logins"
+
+type SavedLogin = { email: string }
+
+function readSavedLogins(): SavedLogin[] {
+  try {
+    const raw = localStorage.getItem(SAVED_LOGINS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    if (!Array.isArray(parsed)) return []
+    const logins = parsed.flatMap((item) => {
+      if (!item || typeof item.email !== "string" || !item.email.includes("@")) return []
+      return [{ email: item.email }]
+    })
+    const storedPassword = parsed.some((item) => item && typeof item.password === "string" && item.password)
+    if (storedPassword) writeSavedLogins(logins)
+    return logins
+  } catch {
+    return []
+  }
+}
+
+function writeSavedLogins(logins: SavedLogin[]) {
+  localStorage.setItem(SAVED_LOGINS_KEY, JSON.stringify(logins.slice(0, 8)))
+}
+
+export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
+  const router = useRouter()
+  const [mode, setMode] = useState<"login" | "signup" | "recover">(initialMode)
+  const [recoverySent, setRecoverySent] = useState(false)
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [remember, setRemember] = useState(true)
+  const [saved, setSaved] = useState<SavedLogin[]>([])
+  const [emailFocused, setEmailFocused] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [googlePending, setGooglePending] = useState(false)
+  const [fromReferral, setFromReferral] = useState(false)
+
+  useEffect(() => {
+    const logins = readSavedLogins()
+    setSaved(logins)
+    if (logins[0]) setEmail(logins[0].email)
+    const params = new URLSearchParams(window.location.search)
+    const code = (params.get("indicacao") || "").trim().toLowerCase()
+    if (/^[a-z0-9]{8}$/.test(code)) {
+      localStorage.setItem("saloniza-referral", code)
+      setFromReferral(true)
+    } else if (/^[a-z0-9]{8}$/.test(localStorage.getItem("saloniza-referral") || "")) {
+      setFromReferral(true)
+    }
+    if (params.get("erro") === "google") {
+      toast.error("Não foi possível entrar com o Google.")
+      window.history.replaceState(null, "", "/login")
+    }
+  }, [])
+
+  const suggestions = useMemo(() => {
+    const query = email.trim().toLowerCase()
+    return saved.filter((item) => item.email.toLowerCase().includes(query)).slice(0, 5)
+  }, [email, saved])
+
+  function chooseSaved(login: SavedLogin) {
+    setEmail(login.email)
+    setEmailFocused(false)
+  }
+
+  function forgetSaved() {
+    localStorage.removeItem(SAVED_LOGINS_KEY)
+    setSaved([])
+    setEmailFocused(false)
+  }
+
+  function onEmailChange(value: string) {
+    setEmail(value)
+  }
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    if (!getSupabaseEnv()) {
+      toast.error("Preencha o .env.local com a URL e a chave do Supabase.")
+      return
+    }
+    if (password.length < 6) {
+      toast.error("A senha precisa ter pelo menos 6 caracteres.")
+      return
+    }
+
+    const trimmedEmail = email.trim()
+    setPending(true)
+    try {
+      const supabase = createClient()
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({ email: trimmedEmail, password })
+        if (error) throw error
+        if (!data.session) {
+          toast.success("Conta criada. Confirme o e-mail para entrar, ou desative a confirmação no Supabase.")
+          setMode("login")
+          return
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password })
+        if (error) throw error
+      }
+
+      if (remember) {
+        const next = [ { email: trimmedEmail }, ...readSavedLogins().filter((item) => item.email.toLowerCase() !== trimmedEmail.toLowerCase()) ]
+        writeSavedLogins(next)
+      } else {
+        writeSavedLogins(readSavedLogins().filter((item) => item.email.toLowerCase() !== trimmedEmail.toLowerCase()))
+      }
+
+      router.replace("/")
+      router.refresh()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ""
+      toast.error(/rate limit|too many requests/i.test(message)
+        ? "Muitas tentativas. Espere alguns minutos e tente de novo."
+        : message || "Não foi possível entrar.")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function onGoogle() {
+    if (!getSupabaseEnv()) {
+      toast.error("Preencha o .env.local com a URL e a chave do Supabase.")
+      return
+    }
+    setGooglePending(true)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      })
+      if (error) throw error
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível entrar com o Google."
+      toast.error(message)
+      setGooglePending(false)
+    }
+  }
+
+  async function onRecover(event: React.FormEvent) {
+    event.preventDefault()
+    if (!getSupabaseEnv()) {
+      toast.error("Preencha o .env.local com a URL e a chave do Supabase.")
+      return
+    }
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail.includes("@")) {
+      toast.error("Informe o e-mail da conta.")
+      return
+    }
+    setPending(true)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/redefinir-senha`,
+      })
+      if (error) throw error
+      setRecoverySent(true)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível enviar o e-mail agora."
+      toast.error(message)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
+      <div className="w-full max-w-md space-y-6 rounded-xl border border-border bg-card p-5 sm:p-8">
+        <BrandLogo className="h-10" />
+        <h1 className="text-xl font-semibold text-foreground">
+          {mode === "recover" ? "Recuperar senha" : mode === "login" ? "Entrar" : "Criar conta"}
+        </h1>
+        {fromReferral && mode === "signup" ? (
+          <p className="text-sm text-muted-foreground">Você está criando a conta por um link de indicação.</p>
+        ) : null}
+
+        {mode === "recover" ? (
+          recoverySent ? (
+            <p className="text-sm text-muted-foreground">
+              Se esse e-mail tiver uma conta com senha, enviamos um link. A senha só muda depois que você abrir essa mensagem.
+            </p>
+          ) : (
+            <form onSubmit={onRecover} className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Enviaremos um link para o seu e-mail. Sem abrir esse link, ninguém troca a senha.
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="recovery-email">E-mail</Label>
+                <Input
+                  id="recovery-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(event) => onEmailChange(event.target.value)}
+                  placeholder="voce@salao.com"
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={pending}>{pending ? "Enviando..." : "Enviar link"}</Button>
+            </form>
+          )
+        ) : null}
+
+        {mode === "recover" ? null : <Button type="button" variant="outline" className="w-full" disabled={googlePending || pending} onClick={onGoogle}>
+          <GoogleMark />
+          {googlePending ? "Abrindo o Google..." : "Continuar com o Google"}
+        </Button>}
+        {mode === "recover" ? null : <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground">ou</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>}
+
+        {mode === "recover" ? null : <form onSubmit={onSubmit} className="space-y-4" autoComplete="on">
+          <div className="space-y-2">
+            <Label htmlFor="email">E-mail</Label>
+            <div className="relative">
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => onEmailChange(event.target.value)}
+                onFocus={() => setEmailFocused(true)}
+                onBlur={() => window.setTimeout(() => setEmailFocused(false), 120)}
+                placeholder="voce@salao.com"
+              />
+              {mode === "login" && emailFocused && suggestions.length > 0 && (
+                <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                  {suggestions.map((login) => (
+                    <li key={login.email}>
+                      <button
+                        type="button"
+                        className="w-full px-3 py-2 text-left text-sm text-foreground hover:bg-muted"
+                        onMouseDown={(event) => {
+                          event.preventDefault()
+                          chooseSaved(login)
+                        }}
+                      >
+                        {login.email}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Senha</Label>
+            <PasswordInput
+              id="password"
+              name="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Mínimo de 6 caracteres"
+            />
+          </div>
+          {mode === "login" && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-accent"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                />
+                Lembrar neste computador
+              </label>
+              {saved.length > 0 && (
+                <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={forgetSaved}>
+                  Esquecer
+                </button>
+              )}
+            </div>
+          )}
+          {mode === "login" && (
+            <button
+              type="button"
+              className="text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                setRecoverySent(false)
+                setMode("recover")
+              }}
+            >
+              Esqueci a senha
+            </button>
+          )}
+          <Button type="submit" className="w-full" disabled={pending}>
+            {pending ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta"}
+          </Button>
+        </form>}
+
+        <button
+          type="button"
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+          onClick={() => {
+            setRecoverySent(false)
+            setMode(mode === "login" ? "signup" : "login")
+          }}
+        >
+          {mode === "login" ? "Ainda não tem conta? Criar agora" : "Já tenho conta. Entrar"}
+        </button>
+        <a href="/" className="block text-center text-sm text-muted-foreground hover:text-foreground">
+          Conhecer o Saloniza
+        </a>
+        <InstallSalonizaButton className="w-full" />
+        <a href="/#planos" className="block text-center text-sm text-muted-foreground hover:text-foreground">Ver planos</a>
+        <a href="/termos" className="block text-center text-sm text-muted-foreground hover:text-foreground">Termos de uso</a>
+        <PrivacyLink className="block text-center" />
+      </div>
+    </div>
+  )
+}
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.55-5.17 3.55-8.65Z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.26v3.09A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.29V6.62H1.26a12 12 0 0 0 0 10.76l4.01-3.09Z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.14 15.24 0 12 0A12 12 0 0 0 1.26 6.62l4.01 3.09C6.22 6.88 8.87 4.77 12 4.77Z" />
+    </svg>
+  )
+}

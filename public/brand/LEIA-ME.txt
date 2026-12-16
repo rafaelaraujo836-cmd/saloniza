@@ -1,0 +1,18 @@
+SALONIZA — KIT DIGITAL
+
+Todos os elementos foram extraídos do arquivo aprovado enviado no chat. O SVG é uma vetorização dos contornos da imagem original (não um arquivo vetorial nativo de criação); nenhuma letra foi substituída. As cores foram normalizadas para preto e branco. O PNG tem fundo transparente nas versões de logotipo e símbolo.
+
+USO
+logo-black.svg: cabeçalho em fundo claro.
+logo-white.svg: fundo escuro.
+symbol-black.svg / symbol-white.svg: símbolo S isolado.
+app-icon.svg e app-icon-192/512/1024.png: ícone do aplicativo; cantos arredondados e S branco sobre preto.
+favicon.svg e favicon.ico: aba do navegador; PNGs 16/32/48 px também incluídos.
+apple-touch-icon.png: ícone iOS 180 px com fundo preto opaco.
+
+CURSOR — copie a pasta de ativos para public/brand/ (ou pasta equivalente do projeto). Preserve os arquivos e a proporção. Use CSS width/height auto, object-fit: contain. Não redesenhe a logo. Exemplo HTML:
+<img src="/brand/logo-black.svg" alt="Saloniza" style="width:160px;height:auto">
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="alternate icon" href="/brand/favicon.ico">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+Para PWA, referencie app-icon-192.png e app-icon-512.png no manifest (purpose: any). Ajuste caminhos ao framework.

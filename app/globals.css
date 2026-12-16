@@ -1,0 +1,379 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tema escuro (padrão) — Royal Plum Gold */
+:root {
+  --background: #171217;
+  --foreground: #f6edef;
+  --card: #382835;
+  --card-foreground: #f6edef;
+  --popover: #382835;
+  --popover-foreground: #f6edef;
+  --primary: #cb829c;
+  --primary-foreground: #261d25;
+  --secondary: #4a3342;
+  --secondary-foreground: #f6edef;
+  --muted: #30232e;
+  --muted-foreground: #c8b7c0;
+  --accent: #713e53;
+  --accent-foreground: #f6edef;
+  --destructive: #e06b7a;
+  --destructive-foreground: #261d25;
+  --border: #51404c;
+  --input: #30232e;
+  --ring: #d8b77d;
+  --wine: #713e53;
+  --champagne-light: #f0d6a6;
+  --chart-1: #cb829c;
+  --chart-2: #713e53;
+  --chart-3: #d8b77d;
+  --chart-4: #9a5c72;
+  --chart-5: #c8b7c0;
+  --radius: 0.5rem;
+  --sidebar: #261d25;
+  --sidebar-foreground: #f6edef;
+  --sidebar-primary: #cb829c;
+  --sidebar-primary-foreground: #261d25;
+  --sidebar-accent: #4a3342;
+  --sidebar-accent-foreground: #f6edef;
+  --sidebar-border: #51404c;
+  --sidebar-ring: #d8b77d;
+  --success: #5dbf8a;
+  --warning: #d8b77d;
+  --luxury-bg-gradient: linear-gradient(
+    165deg,
+    #171217 0%,
+    color-mix(in srgb, #261d25 38%, #171217) 42%,
+    color-mix(in srgb, #713e53 9%, #171217) 100%
+  );
+}
+
+.dark {
+  --background: #171217;
+  --foreground: #f6edef;
+  --card: #382835;
+  --card-foreground: #f6edef;
+  --popover: #382835;
+  --popover-foreground: #f6edef;
+  --primary: #cb829c;
+  --primary-foreground: #261d25;
+  --secondary: #4a3342;
+  --secondary-foreground: #f6edef;
+  --muted: #30232e;
+  --muted-foreground: #c8b7c0;
+  --accent: #713e53;
+  --accent-foreground: #f6edef;
+  --destructive: #e06b7a;
+  --destructive-foreground: #261d25;
+  --border: #51404c;
+  --input: #30232e;
+  --ring: #d8b77d;
+  --wine: #713e53;
+  --champagne-light: #f0d6a6;
+  --chart-1: #cb829c;
+  --chart-2: #713e53;
+  --chart-3: #d8b77d;
+  --chart-4: #9a5c72;
+  --chart-5: #c8b7c0;
+  --sidebar: #261d25;
+  --sidebar-foreground: #f6edef;
+  --sidebar-primary: #cb829c;
+  --sidebar-primary-foreground: #261d25;
+  --sidebar-accent: #4a3342;
+  --sidebar-accent-foreground: #f6edef;
+  --sidebar-border: #51404c;
+  --sidebar-ring: #d8b77d;
+  --success: #5dbf8a;
+  --warning: #d8b77d;
+  --luxury-bg-gradient: linear-gradient(
+    165deg,
+    #171217 0%,
+    color-mix(in srgb, #261d25 38%, #171217) 42%,
+    color-mix(in srgb, #713e53 9%, #171217) 100%
+  );
+}
+
+/* Tema claro — Rosé Gold Luxury */
+html.light {
+  --background: #fbf6f2;
+  --foreground: #352a30;
+  --card: #ffffff;
+  --card-foreground: #352a30;
+  --popover: #ffffff;
+  --popover-foreground: #352a30;
+  --primary: #a95874;
+  --primary-foreground: #ffffff;
+  --secondary: #f3e5e7;
+  --secondary-foreground: #352a30;
+  --muted: #f3e5e7;
+  --muted-foreground: #75656b;
+  --accent: #713e53;
+  --accent-foreground: #ffffff;
+  --destructive: #c23b52;
+  --destructive-foreground: #ffffff;
+  --border: #eadbd8;
+  --input: #ffffff;
+  --ring: #a95874;
+  --wine: #713e53;
+  --champagne-light: #e8d5ae;
+  --chart-1: #a95874;
+  --chart-2: #713e53;
+  --chart-3: #b89560;
+  --chart-4: #8e5a6a;
+  --chart-5: #75656b;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #352a30;
+  --sidebar-primary: #a95874;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f3e5e7;
+  --sidebar-accent-foreground: #352a30;
+  --sidebar-border: #eadbd8;
+  --sidebar-ring: #b89560;
+  --success: #3a9468;
+  --warning: #b89560;
+  --luxury-bg-gradient: linear-gradient(
+    180deg,
+    #fbf6f2 0%,
+    color-mix(in srgb, #f3e5e7 42%, #fbf6f2) 50%,
+    color-mix(in srgb, #e8d5ae 12%, #fbf6f2) 100%
+  );
+}
+
+@theme inline {
+  --font-sans: 'DM Sans', 'DM Sans Fallback', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply text-foreground;
+    background-color: var(--background);
+    background-image: var(--luxury-bg-gradient);
+    background-attachment: fixed;
+  }
+  select option {
+    color: #352a30;
+    background: #ffffff;
+  }
+  html:not(.light) select option {
+    color: #f6edef;
+    background: #30232e;
+  }
+}
+
+@layer components {
+  html:not(.light) header {
+    background-color: color-mix(in srgb, #261d25 94%, transparent);
+  }
+
+  html.light header {
+    background-color: color-mix(in srgb, #ffffff 88%, transparent);
+  }
+
+  /* Cards — profundidade suave porcelana / ameixa */
+  .bg-card.border-border.rounded-xl {
+    background-image: linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--card) 94%, var(--warning) 6%) 0%,
+      var(--card) 52%,
+      color-mix(in srgb, var(--card) 95%, var(--primary) 5%) 100%
+    );
+  }
+
+  /* Sidebar: faixa ativa champagne; item com vinho */
+  aside nav button span.w-1.h-6.bg-accent {
+    background-color: var(--warning);
+  }
+
+  aside nav button svg.text-accent {
+    color: color-mix(in srgb, var(--warning) 55%, var(--primary));
+  }
+
+  /* Indicadores financeiros — ícone champagne */
+  .group.relative.bg-card .rounded-lg.bg-secondary {
+    border: 1px solid color-mix(in srgb, var(--warning) 28%, transparent);
+    background: color-mix(in srgb, var(--warning) 12%, var(--secondary));
+  }
+
+  .group.relative.bg-card .rounded-lg.bg-secondary svg {
+    color: color-mix(in srgb, var(--warning) 78%, var(--foreground));
+  }
+
+  button[data-slot='button'].bg-primary {
+    background-image: linear-gradient(
+      135deg,
+      var(--primary) 0%,
+      color-mix(in srgb, var(--primary) 80%, var(--warning) 20%) 100%
+    );
+  }
+
+  html.light button[data-slot='button'].bg-primary:hover:not(:disabled) {
+    background-color: #713e53;
+    background-image: linear-gradient(135deg, #713e53 0%, color-mix(in srgb, #713e53 82%, #b89560 18%) 100%);
+  }
+
+  html:not(.light) button[data-slot='button'].bg-primary:hover:not(:disabled) {
+    background-color: #e3a8be;
+    background-image: linear-gradient(135deg, #e3a8be 0%, color-mix(in srgb, #e3a8be 78%, #d8b77d 22%) 100%);
+  }
+
+  button[data-slot='button'].border.bg-background {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  }
+
+  /* Assinatura — cards frost glass bem transparentes (fundo = layout do painel) */
+  .subscription-glass-card {
+    @apply relative w-full max-w-[420px] overflow-hidden rounded-[2rem] shadow-2xl backdrop-blur-2xl transition-all duration-500 ease-out;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.025);
+  }
+
+  .subscription-glass-card:hover {
+    transform: scale(1.01);
+    border-color: rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.055);
+  }
+
+  .subscription-glass-card--popular {
+    @apply lg:scale-[1.03];
+    border-color: color-mix(in srgb, var(--warning) 42%, var(--primary) 18%);
+    background: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--warning) 10%, rgb(255 255 255 / 0.05)) 0%,
+      rgb(255 255 255 / 0.035) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--champagne-light) 35%, transparent),
+      0 18px 40px -20px color-mix(in srgb, var(--warning) 35%, transparent);
+  }
+
+  .subscription-glass-card--active {
+    border-color: color-mix(in srgb, var(--primary) 42%, rgb(255 255 255 / 0.14));
+    background: rgb(255 255 255 / 0.06);
+    box-shadow:
+      0 25px 50px -12px color-mix(in srgb, var(--primary) 18%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+
+  .subscription-glass-panel {
+    @apply rounded-[2rem] border p-6 backdrop-blur-2xl;
+    border-color: rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.025);
+  }
+
+  .subscription-glass-inner {
+    @apply rounded-[1.5rem] border p-4 backdrop-blur-md;
+    border-color: rgb(255 255 255 / 0.07);
+    background: rgb(255 255 255 / 0.02);
+  }
+
+  .subscription-glass-badge {
+    @apply rounded-full border text-xs font-medium backdrop-blur-md transition-all duration-300;
+    border-color: color-mix(in srgb, var(--warning) 55%, var(--primary) 12%);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--warning) 28%, transparent),
+      color-mix(in srgb, var(--champagne-light) 18%, transparent)
+    );
+    color: var(--foreground);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--warning) 22%, transparent);
+  }
+
+  .subscription-glass-cta {
+    @apply border shadow-md backdrop-blur-sm;
+    border-color: rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.06);
+    color: var(--foreground);
+  }
+
+  .subscription-glass-cta:hover {
+    border-color: rgb(255 255 255 / 0.2);
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  .subscription-glass-cta--primary {
+    @apply border-0 bg-primary text-primary-foreground;
+    background-image: linear-gradient(
+      135deg,
+      var(--primary) 0%,
+      color-mix(in srgb, var(--primary) 76%, var(--warning) 24%) 100%
+    );
+    box-shadow:
+      0 12px 28px -8px color-mix(in srgb, var(--primary) 55%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--champagne-light) 40%, transparent);
+  }
+
+  html.light .subscription-glass-card {
+    border-color: color-mix(in srgb, var(--primary) 18%, rgb(255 255 255 / 0.85));
+    background: color-mix(in srgb, #ffffff 38%, transparent);
+  }
+
+  html.light .subscription-glass-card:hover {
+    border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+    background: color-mix(in srgb, #ffffff 48%, transparent);
+  }
+
+  html.light .subscription-glass-card--active,
+  html.light .subscription-glass-card--popular {
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    background: color-mix(in srgb, #ffffff 52%, transparent);
+  }
+
+  html.light .subscription-glass-panel {
+    border-color: color-mix(in srgb, var(--primary) 18%, rgb(255 255 255 / 0.85));
+    background: color-mix(in srgb, #ffffff 72%, transparent);
+  }
+
+  html.light .subscription-glass-inner {
+    border-color: color-mix(in srgb, var(--border) 65%, transparent);
+    background: color-mix(in srgb, #ffffff 55%, transparent);
+  }
+
+  html.light .subscription-glass-cta {
+    border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+    background: color-mix(in srgb, #ffffff 40%, transparent);
+  }
+}

@@ -1,0 +1,58 @@
+<!--
+  Supabase → Authentication → Emails → Templates → Change email address
+  Assunto: Confirme o novo e-mail do Saloniza
+  A imagem da logo já fica no ar, então ela aparece no e-mail mesmo antes do domínio.
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Confirme o novo e-mail do Saloniza</title>
+</head>
+<body style="margin:0;padding:0;background-color:#fbf6f2;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fbf6f2;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #eadbd8;border-radius:20px;">
+          <tr>
+            <td style="padding:0;" align="center">
+              <img src="https://lwtmajevcszsnhirowkx.supabase.co/functions/v1/email-brand" width="560" alt="Saloniza" style="display:block;width:100%;max-width:560px;height:auto;border:0;" />
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 40px 8px 40px;font-family:'Segoe UI',Arial,sans-serif;color:#352a30;">
+              <p style="margin:0 0 8px 0;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#a95874;font-weight:600;">E-mail da conta</p>
+              <h1 style="margin:0 0 16px 0;font-size:26px;line-height:1.25;font-weight:600;color:#352a30;">Confirme o novo endereço</h1>
+              <p style="margin:0 0 14px 0;font-size:16px;line-height:1.6;color:#352a30;">A conta <strong>{{ .Email }}</strong> pediu para passar a entrar com <strong>{{ .NewEmail }}</strong>.</p>
+              <p style="margin:0;font-size:16px;line-height:1.6;color:#75656b;">A troca só acontece depois deste clique. Se você não pediu, ignore este e-mail. O endereço de login continua o de antes.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 40px 8px 40px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td bgcolor="#a95874" style="border-radius:999px;background-color:#a95874;">
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Confirmar novo e-mail</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 40px 36px 40px;font-family:'Segoe UI',Arial,sans-serif;">
+              <p style="margin:18px 0 0 0;font-size:13px;line-height:1.5;color:#75656b;">Se o botão não abrir, copie e cole este endereço no navegador:</p>
+              <p style="margin:8px 0 0 0;font-size:13px;line-height:1.5;word-break:break-all;"><a href="{{ .ConfirmationURL }}" style="color:#a95874;">{{ .ConfirmationURL }}</a></p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 40px 28px 40px;border-top:1px solid #eadbd8;font-family:'Segoe UI',Arial,sans-serif;">
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#75656b;">Saloniza · confirmação de troca de e-mail</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
