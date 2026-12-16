@@ -14,6 +14,13 @@ function copySession(from: NextResponse, to: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
+  // The browser stores the PKCE verifier in a cookie before leaving for Google.
+  // Refreshing the session on the way back deletes that cookie, so the callback
+  // must read the original request before any session check.
+  if (request.nextUrl.pathname.startsWith("/auth/callback")) {
+    return NextResponse.next()
+  }
+
   const env = getSupabaseEnv()
   if (!env) return NextResponse.next()
 
@@ -46,27 +53,63 @@ export async function proxy(request: NextRequest) {
   const isHelp = request.nextUrl.pathname.startsWith("/ajuda")
   const isAuthCallback = request.nextUrl.pathname.startsWith("/auth")
   const isPasswordReset = request.nextUrl.pathname.startsWith("/redefinir-senha")
-  const isPrivacy = request.nextUrl.pathname === "/privacidade"
+  const isPrivacy = request.nextUrl.pathname === "/privacidade" || request.nextUrl.pathname.startsWith("/privacidade/")
+  const isCookies = request.nextUrl.pathname === "/cookies"
   const isTerms = request.nextUrl.pathname === "/termos"
+  const isHealth = request.nextUrl.pathname === "/api/health"
+  const isAdminApi = request.nextUrl.pathname.startsWith("/api/admin")
   const isLegacyShowcase = request.nextUrl.pathname.startsWith("/v/")
   const isCampaign = request.nextUrl.pathname.startsWith("/r/") || request.nextUrl.pathname.startsWith("/f/")
   const isAsaasWebhook = request.nextUrl.pathname === "/api/asaas/webhook"
   const isPwaFile =
     request.nextUrl.pathname === "/sw.js" || request.nextUrl.pathname === "/manifest.webmanifest"
 
-  if (!data?.claims && !isLanding && !isLogin && !isPublicBooking && !isStaffPortal && !isAdmin && !isHelp && !isAuthCallback && !isPasswordReset && !isPrivacy && !isTerms && !isLegacyShowcase && !isCampaign && !isAsaasWebhook && !isPwaFile) {
+  const isOpen = isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi
+  if (!data?.claims && !isOpen) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
     return copySession(supabaseResponse, NextResponse.redirect(url))
   }
 
-  if (data?.claims && isLogin) {
+  const assurance = (data?.claims as { aal?: string } | undefined)?.aal
+  const secondFactor = assurance === "aal1" && await requiresSecondFactor(supabase)
+
+  if (secondFactor && !isLogin && (isLanding || !isOpen)) {
     const url = request.nextUrl.clone()
-    url.pathname = "/"
+    url.pathname = "/login"
+    url.search = "etapa=mfa"
+    return copySession(supabaseResponse, NextResponse.redirect(url))
+  }
+
+  if (data?.claims && isLogin && !secondFactor) {
+    const { data: userData } = await supabase.auth.getUser()
+    if (userData.user) {
+      const url = request.nextUrl.clone()
+      url.pathname = "/"
+      url.search = ""
+      return copySession(supabaseResponse, NextResponse.redirect(url))
+    }
+  }
+
+  if (secondFactor && isLogin && request.nextUrl.searchParams.get("etapa") !== "mfa") {
+    const url = request.nextUrl.clone()
+    url.pathname = "/login"
+    url.search = "etapa=mfa"
     return copySession(supabaseResponse, NextResponse.redirect(url))
   }
 
   return supabaseResponse
+}
+
+async function requiresSecondFactor(supabase: {
+  auth: { mfa: { getAuthenticatorAssuranceLevel: () => Promise<unknown> } }
+}) {
+  const result = await supabase.auth.mfa.getAuthenticatorAssuranceLevel() as {
+    data: { currentLevel: string | null; nextLevel: string | null } | null
+    error: unknown
+  }
+  if (result.error || !result.data) return false
+  return result.data.currentLevel !== "aal2" && result.data.nextLevel === "aal2"
 }
 
 export const config = {

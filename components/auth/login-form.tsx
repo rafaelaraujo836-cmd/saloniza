@@ -40,7 +40,11 @@ function writeSavedLogins(logins: SavedLogin[]) {
 
 export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
   const router = useRouter()
-  const [mode, setMode] = useState<"login" | "signup" | "recover">(initialMode)
+  const [mode, setMode] = useState<"login" | "signup" | "recover" | "mfa">(initialMode)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [mfaFactor, setMfaFactor] = useState("")
+  const [mfaChallenge, setMfaChallenge] = useState("")
+  const [mfaCode, setMfaCode] = useState("")
   const [recoverySent, setRecoverySent] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -66,6 +70,18 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
     if (params.get("erro") === "google") {
       toast.error("Não foi possível entrar com o Google.")
       window.history.replaceState(null, "", "/login")
+    }
+    if (params.get("etapa") === "mfa") {
+      const supabase = createClient()
+      supabase.auth.mfa.listFactors().then(async ({ data }) => {
+        const factor = data?.totp?.find((item) => item.status === "verified")
+        if (!factor) return
+        const challenge = await supabase.auth.mfa.challenge({ factorId: factor.id })
+        if (challenge.error || !challenge.data) return
+        setMfaFactor(factor.id)
+        setMfaChallenge(challenge.data.id)
+        setMode("mfa")
+      }).catch(() => undefined)
     }
   }, [])
 
@@ -99,13 +115,21 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
       toast.error("A senha precisa ter pelo menos 6 caracteres.")
       return
     }
+    if (mode === "signup" && !acceptedTerms) {
+      toast.error("Aceite os termos e a política de privacidade para criar a conta.")
+      return
+    }
 
     const trimmedEmail = email.trim()
     setPending(true)
     try {
       const supabase = createClient()
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email: trimmedEmail, password })
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        })
         if (error) throw error
         if (!data.session) {
           toast.success("Conta criada. Confirme o e-mail para entrar, ou desative a confirmação no Supabase.")
@@ -117,20 +141,57 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         if (error) throw error
       }
 
-      if (remember) {
+      if (remember && mode === "login") {
         const next = [ { email: trimmedEmail }, ...readSavedLogins().filter((item) => item.email.toLowerCase() !== trimmedEmail.toLowerCase()) ]
         writeSavedLogins(next)
-      } else {
+      } else if (mode === "login") {
         writeSavedLogins(readSavedLogins().filter((item) => item.email.toLowerCase() !== trimmedEmail.toLowerCase()))
       }
-
+      if (mode === "signup") {
+        await supabase.rpc("record_consent", {
+          p_document: "termos-e-privacidade",
+          p_version: "2026-12-16",
+          p_purpose: "conta do estabelecimento",
+        })
+      }
+      const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (assurance.data?.currentLevel === "aal1" && assurance.data.nextLevel === "aal2") {
+        const factors = await supabase.auth.mfa.listFactors()
+        const factor = factors.data?.totp?.find((item) => item.status === "verified")
+        if (!factor) throw new Error("Não foi possível pedir o segundo fator.")
+        const challenge = await supabase.auth.mfa.challenge({ factorId: factor.id })
+        if (challenge.error || !challenge.data) throw challenge.error || new Error("Não foi possível pedir o segundo fator.")
+        setMfaFactor(factor.id)
+        setMfaChallenge(challenge.data.id)
+        setMfaCode("")
+        setMode("mfa")
+        return
+      }
       router.replace("/")
       router.refresh()
     } catch (error) {
       const message = error instanceof Error ? error.message : ""
-      toast.error(/rate limit|too many requests/i.test(message)
-        ? "Muitas tentativas. Espere alguns minutos e tente de novo."
-        : message || "Não foi possível entrar.")
+      toast.error(publicAuthMessage(message))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function onMfa(event: React.FormEvent) {
+    event.preventDefault()
+    setPending(true)
+    try {
+      const supabase = createClient()
+      const verified = await supabase.auth.mfa.verify({
+        factorId: mfaFactor,
+        challengeId: mfaChallenge,
+        code: mfaCode.replace(/\s/g, ""),
+      })
+      if (verified.error) throw verified.error
+      router.replace("/")
+      router.refresh()
+    } catch {
+      toast.error("Código inválido.")
     } finally {
       setPending(false)
     }
@@ -173,11 +234,13 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
       const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
         redirectTo: `${window.location.origin}/auth/callback?next=/redefinir-senha`,
       })
-      if (error) throw error
+      if (error && /rate limit|too many requests/i.test(error.message)) {
+        toast.error("Muitas tentativas. Espere alguns minutos e tente de novo.")
+        return
+      }
       setRecoverySent(true)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Não foi possível enviar o e-mail agora."
-      toast.error(message)
+    } catch {
+      setRecoverySent(true)
     } finally {
       setPending(false)
     }
@@ -188,7 +251,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
       <div className="w-full max-w-md space-y-6 rounded-xl border border-border bg-card p-5 sm:p-8">
         <BrandLogo className="h-10" />
         <h1 className="text-xl font-semibold text-foreground">
-          {mode === "recover" ? "Recuperar senha" : mode === "login" ? "Entrar" : "Criar conta"}
+          {mode === "recover" ? "Recuperar senha" : mode === "mfa" ? "Segundo fator" : mode === "login" ? "Entrar" : "Criar conta"}
         </h1>
         {mode === "signup" ? (
           <p className="text-sm text-muted-foreground">Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento.</p>
@@ -197,7 +260,16 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
           <p className="text-sm text-muted-foreground">Você está criando a conta por um link de indicação.</p>
         ) : null}
 
-        {mode === "recover" ? (
+        {mode === "mfa" ? (
+          <form onSubmit={onMfa} className="space-y-4">
+            <p className="text-sm text-muted-foreground">Digite o código do aplicativo para abrir o salão.</p>
+            <div className="space-y-2">
+              <Label htmlFor="salon-mfa">Código de 6 dígitos</Label>
+              <Input id="salon-mfa" inputMode="numeric" autoComplete="one-time-code" value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} required />
+            </div>
+            <Button type="submit" className="w-full" disabled={pending}>{pending ? "Aguarde..." : "Confirmar"}</Button>
+          </form>
+        ) : mode === "recover" ? (
           recoverySent ? (
             <p className="text-sm text-muted-foreground">
               Se esse e-mail tiver uma conta com senha, enviamos um link. A senha só muda depois que você abrir essa mensagem.
@@ -225,17 +297,17 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
           )
         ) : null}
 
-        {mode === "recover" ? null : <Button type="button" variant="outline" className="w-full" disabled={googlePending || pending} onClick={onGoogle}>
+        {mode === "login" || mode === "signup" ? <Button type="button" variant="outline" className="w-full" disabled={googlePending || pending} onClick={onGoogle}>
           <GoogleMark />
           {googlePending ? "Abrindo o Google..." : "Continuar com o Google"}
-        </Button>}
-        {mode === "recover" ? null : <div className="flex items-center gap-3">
+        </Button> : null}
+        {mode === "login" || mode === "signup" ? <div className="flex items-center gap-3">
           <div className="h-px flex-1 bg-border" />
           <span className="text-xs text-muted-foreground">ou</span>
           <div className="h-px flex-1 bg-border" />
-        </div>}
+        </div> : null}
 
-        {mode === "recover" ? null : <form onSubmit={onSubmit} className="space-y-4" autoComplete="on">
+        {mode === "login" || mode === "signup" ? <form onSubmit={onSubmit} className="space-y-4" autoComplete="on">
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <div className="relative">
@@ -313,10 +385,16 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
               Esqueci a senha
             </button>
           )}
+          {mode === "signup" ? (
+            <label className="flex items-start gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" className="mt-1 size-4 accent-accent" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
+              <span>Li e aceito os <a href="/termos" className="underline">termos</a> e a <a href="/privacidade" className="underline">política de privacidade</a>.</span>
+            </label>
+          ) : null}
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta"}
           </Button>
-        </form>}
+        </form> : null}
 
         <button
           type="button"
@@ -338,6 +416,12 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
       </div>
     </div>
   )
+}
+
+function publicAuthMessage(message: string) {
+  if (/rate limit|too many requests/i.test(message)) return "Muitas tentativas. Espere alguns minutos e tente de novo."
+  if (/leaked|pwned|weak password|known to be weak/i.test(message)) return "Escolha outra senha. Esta já apareceu em vazamentos."
+  return "Não foi possível entrar. Confira os dados e tente de novo."
 }
 
 function GoogleMark() {

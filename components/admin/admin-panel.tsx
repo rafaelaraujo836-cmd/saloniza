@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { eachDayOfInterval, format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { Bell, ChevronDown, CreditCard, Crown, Gem, Gift, LayoutDashboard, LogOut, Megaphone, Menu, Search, Settings, SlidersHorizontal, Sprout, Store, Users, Wallet, X } from "lucide-react"
+import { Bell, ChevronDown, CreditCard, Crown, Gem, Gift, LayoutDashboard, LogOut, Megaphone, Menu, ScrollText, Search, Settings, SlidersHorizontal, Sprout, Store, Users, Wallet, X } from "lucide-react"
 import { BrandLogo } from "@/components/brand-logo"
 import { PrivacyLink } from "@/components/legal/privacy-link"
 import { toast } from "sonner"
@@ -25,7 +25,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { AdminEventsPage } from "@/components/admin/admin-events"
+import { AdminSecurity } from "@/components/admin/admin-security"
 import { adminCall, clearAdminToken, clearSavedAdminLogin, readAdminToken, readSavedAdminLogin, writeAdminToken, writeSavedAdminLogin } from "@/lib/admin"
+import { isAdminMfaChallenge, isAdminSessionToken } from "@/lib/security/totp"
 import { createClient } from "@/lib/supabase/client"
 import { getSupabaseEnv } from "@/lib/supabase/env"
 import { adminPageHref, parseAdminPage, type AdminPageId } from "@/lib/admin-page"
@@ -85,6 +88,7 @@ const searchPlaceholders: Record<PageId, string> = {
   referrals: "Buscar indicações...",
   plans: "Buscar planos e funções...",
   settings: "Buscar configurações...",
+  events: "Buscar eventos...",
 }
 
 type PayNotice = {
@@ -123,6 +127,7 @@ const pages: { id: PageId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "referrals", label: "Indicações", icon: Gift },
   { id: "plans", label: "Planos", icon: SlidersHorizontal },
   { id: "settings", label: "Configurações", icon: Settings },
+  { id: "events", label: "Eventos", icon: ScrollText },
 ]
 
 function rangeFor(kind: RangeId, customStart: string, customEnd: string) {
@@ -421,6 +426,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
         {page === "referrals" ? <AdminReferralsPage token={token} onExpired={signOut} query={search} /> : null}
         {page === "plans" ? <PlansPage token={token} onExpired={signOut} query={search} /> : null}
         {page === "settings" ? <SettingsPage token={token} onExpired={signOut} query={search} /> : null}
+        {page === "events" ? <AdminEventsPage token={token} onExpired={signOut} /> : null}
         </main>
       </div>
       <ActivityNotices
@@ -526,7 +532,10 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
   const [password, setPassword] = useState("")
   const [remember, setRemember] = useState(true)
   const [pending, setPending] = useState(false)
-  const [mode, setMode] = useState<"login" | "recover">("login")
+  const [mode, setMode] = useState<"login" | "recover" | "mfa">("login")
+  const [challengeId, setChallengeId] = useState("")
+  const [mfaCode, setMfaCode] = useState("")
+  const [useRecovery, setUseRecovery] = useState(false)
   const [recoverySent, setRecoverySent] = useState(false)
 
   useEffect(() => {
@@ -541,7 +550,14 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
     setPending(true)
     try {
       const next = await adminCall<string>("admin_sign_in", { p_email: email, p_password: password, p_remember: remember })
-      if (!/^[a-f0-9]{64}$/.test(next || "")) {
+      if (isAdminMfaChallenge(next || "")) {
+        setChallengeId((next || "").slice(4))
+        setMfaCode("")
+        setUseRecovery(false)
+        setMode("mfa")
+        return
+      }
+      if (!isAdminSessionToken(next || "")) {
         throw new Error(next === "rate-limited"
           ? "Muitas tentativas. Espere alguns minutos e tente de novo."
           : "E-mail ou senha inválidos.")
@@ -552,6 +568,34 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
       onSuccess(next)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível entrar.")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function onMfa(event: React.FormEvent) {
+    event.preventDefault()
+    setPending(true)
+    try {
+      const response = await fetch("/api/admin/mfa", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: useRecovery ? "recover" : "verify",
+          challengeId,
+          code: mfaCode,
+        }),
+      })
+      const payload = await response.json().catch(() => ({})) as { error?: string; token?: string }
+      if (!response.ok || !isAdminSessionToken(payload.token || "")) {
+        throw new Error(payload.error || "Código inválido.")
+      }
+      writeAdminToken(payload.token || "", remember)
+      if (remember) writeSavedAdminLogin(email.trim())
+      else clearSavedAdminLogin()
+      onSuccess(payload.token || "")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível confirmar o código.")
     } finally {
       setPending(false)
     }
@@ -594,18 +638,31 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
         <ThemeToggle />
       </div>
       <div className="flex w-full max-w-md flex-col items-center gap-4">
-      <form onSubmit={mode === "recover" ? onRecover : onSubmit} className="w-full space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+      <form onSubmit={mode === "recover" ? onRecover : mode === "mfa" ? onMfa : onSubmit} className="w-full space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-col items-start gap-4">
           <AdminProfilePhoto className="h-14 w-14" />
           <BrandLogo className="h-10" />
-          <h1 className="mt-4 text-2xl font-semibold">{mode === "recover" ? "Recuperar senha" : "Entrar como administrador"}</h1>
+          <h1 className="mt-4 text-2xl font-semibold">{mode === "recover" ? "Recuperar senha" : mode === "mfa" ? "Segundo fator" : "Entrar como administrador"}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {mode === "recover"
               ? "A senha do painel só muda depois que você abrir o link enviado ao e-mail do administrador."
-              : "Este acesso é separado do login dos salões."}
+              : mode === "mfa"
+                ? "Digite o código do aplicativo. A sessão do painel só abre depois dessa confirmação."
+                : "Este acesso é separado do login dos salões."}
           </p>
         </div>
-        {mode === "recover" && recoverySent ? (
+        {mode === "mfa" ? (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="admin-mfa">{useRecovery ? "Código de recuperação" : "Código de 6 dígitos"}</Label>
+              <Input id="admin-mfa" inputMode={useRecovery ? "text" : "numeric"} autoComplete="one-time-code" value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} required />
+            </div>
+            <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={() => setUseRecovery((value) => !value)}>
+              {useRecovery ? "Usar o aplicativo" : "Perdi o celular"}
+            </button>
+            <Button type="submit" className="w-full" disabled={pending}>{pending ? "Aguarde..." : "Confirmar"}</Button>
+          </>
+        ) : mode === "recover" && recoverySent ? (
           <p className="text-sm text-muted-foreground">Se esse e-mail for o do administrador, enviamos um link. A senha só muda depois que você abrir essa mensagem.</p>
         ) : (
           <>
@@ -645,13 +702,14 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
             </Button>
           </>
         )}
-        {mode === "recover" ? (
+        {mode === "recover" || mode === "mfa" ? (
           <button
             type="button"
             className="text-sm text-muted-foreground hover:text-foreground"
             onClick={() => {
               setRecoverySent(false)
               setMode("login")
+              setChallengeId("")
             }}
           >
             Voltar ao login
@@ -1882,6 +1940,9 @@ function SettingsPage({ token, onExpired, query }: { token: string; onExpired: (
           <Button type="submit" variant="outline">Alterar senha</Button>
         </form>
       </section>
+      ) : null}
+      {textIncludes(query, "seguranca segurança fator autenticador codigo código") || !query.trim() ? (
+        <AdminSecurity token={token} onExpired={fail} />
       ) : null}
       </div>
     </div>

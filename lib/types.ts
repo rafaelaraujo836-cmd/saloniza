@@ -47,6 +47,7 @@ export type Salon = {
   whatsapp_notify_enabled: boolean
   whatsapp_phone_number_id: string | null
   whatsapp_access_token: string | null
+  whatsapp_token_configured?: boolean
   whatsapp_confirm_template: string | null
   whatsapp_reminder_template: string | null
   whatsapp_booking_message: string | null

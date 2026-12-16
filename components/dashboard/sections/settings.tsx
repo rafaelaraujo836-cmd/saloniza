@@ -14,6 +14,8 @@ import { digitsOnly, maskCnpj, maskCpf, maskPhone, whatsappHref } from "@/lib/fo
 import { BookingLinkCard } from "@/components/salon/booking-link-card"
 import { SalonExtras } from "@/components/dashboard/sections/portal-modules"
 import { InstallSalonizaCard } from "@/components/pwa/install-saloniza"
+import { OwnerSecurityCard } from "@/components/salon/owner-security"
+import { PrivacyTools } from "@/components/salon/privacy-tools"
 
 export function SettingsSection() {
   const { salon, saveSalon, search, support } = useSalon()
@@ -229,6 +231,8 @@ export function SettingsSection() {
       ) : null}
       </div>
       ) : null}
+      {matches("segurança", "seguranca", "fator", "autenticador", "privacidade", "dados") || !query ? <OwnerSecurityCard /> : null}
+      {matches("privacidade", "dados", "exportar", "excluir", "lgpd") || !query ? <PrivacyTools /> : null}
       {matches("vitrine", "endereço", "endereco", "mensagem", "slug", "link curto", "destaque") || !query ? <SalonExtras /> : null}
       {matches("horário", "horario", "funcionamento", "agenda", "link", "agendamento") || !query ? (
         <div className="lg:col-span-2">

@@ -2,7 +2,15 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { stageOwnedPhoto } from "@/lib/media-move"
 import { supabaseErrorMessage } from "@/lib/supabase/errors"
 
-export function stageSupabasePhoto(supabase: SupabaseClient, url: string, makePublic: boolean) {
+export async function stageSupabasePhoto(supabase: SupabaseClient, url: string, makePublic: boolean) {
+  const current = url.match(/\/(salon-media|salon-private)\/([^?]+)/)
+  const path = current ? decodeURIComponent(current[2]) : ""
+  if (makePublic && /\/(clients|before-after)\//.test(path)) {
+    const granted = await supabase.rpc("grant_media_publication", { p_path: path })
+    if (granted.error && !/schema cache|could not find the function/i.test(granted.error.message)) {
+      throw new Error("Registre a autorização de quem aparece na foto antes de publicar.")
+    }
+  }
   return stageOwnedPhoto(
     {
       async copy(fromBucket, path, toBucket) {

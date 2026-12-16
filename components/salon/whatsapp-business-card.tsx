@@ -32,7 +32,7 @@ export function WhatsAppBusinessCard() {
   const [atTime, setAtTime] = useState(salon.notice_at_time || DEFAULT_AT)
   const [pending, setPending] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
-  const hasToken = Boolean(salon.whatsapp_access_token)
+  const hasToken = Boolean(salon.whatsapp_token_configured || salon.whatsapp_access_token)
   const message = bookingMessageTemplate(salon.whatsapp_booking_message)
   const connected = Boolean(phoneNumberId.trim() && hasToken)
   const preview = fillBookingWhatsAppMessage(message, {

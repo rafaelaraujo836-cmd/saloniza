@@ -8,6 +8,7 @@ import { commissionShare } from "@/lib/commission"
 import { planAccessFromFeatures, planLabel, parseCatalog, type AccountBlock, type CatalogPlan, type PlatformSupport } from "@/lib/plan-access"
 import type { SubscriptionPlanId } from "@/lib/subscription-plans"
 import { attendedEmployeeId } from "@/lib/service-staff"
+import { sanitizeImageFile } from "@/lib/security/image"
 import { stageSupabasePhoto } from "@/lib/stage-photo"
 import { createClient } from "@/lib/supabase/client"
 import { rememberLocalAppointment } from "@/lib/local-appointment"
@@ -265,19 +266,25 @@ function asNumber(value: unknown) {
 
 const publicPhotoFolders = new Set(["salon", "cover", "employees", "services"])
 
+async function loadSalonRow(client: SupabaseClient, userId: string) {
+  const fromView = await client.from("salons_client").select("*").eq("owner_id", userId).maybeSingle()
+  if (!fromView.error) return fromView
+  if (!/salons_client|schema cache|could not find the table/i.test(fromView.error.message || "")) return fromView
+  const fromTable = await client.from("salons").select("*").eq("owner_id", userId).maybeSingle()
+  if (fromTable.data && typeof fromTable.data === "object") {
+    const row = fromTable.data as { whatsapp_access_token?: string | null; whatsapp_token_configured?: boolean }
+    row.whatsapp_token_configured = row.whatsapp_token_configured || Boolean(row.whatsapp_access_token)
+    row.whatsapp_access_token = null
+  }
+  return fromTable
+}
+
 async function uploadPhoto(supabase: SupabaseClient, userId: string, folder: string, file: File) {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Envie um arquivo de imagem.")
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error("A foto precisa ter no máximo 5 MB.")
-  }
-  const rawExt = file.name.split(".").pop() || "jpg"
-  const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg"
-  const path = `${userId}/${folder}/${crypto.randomUUID()}.${ext}`
+  const clean = await sanitizeImageFile(file)
+  const path = `${userId}/${folder}/${crypto.randomUUID()}.${clean.ext}`
   const bucket = publicPhotoFolders.has(folder) ? "salon-media" : "salon-private"
-  const { error } = await supabase.storage.from(bucket).upload(path, file, {
-    contentType: file.type,
+  const { error } = await supabase.storage.from(bucket).upload(path, clean.bytes, {
+    contentType: clean.type,
     upsert: false,
   })
   if (error) throw new Error(supabaseErrorMessage(error))
@@ -363,7 +370,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
 
   const load = useCallback(async (client: SupabaseClient, userId: string) => {
     const [salonRes, employeesRes, clientsRes, servicesRes, staffRes, paymentsRes, expensesRes, recurringRes, incomesRes, recurringIncomesRes, productsRes, salesRes, stockRes, appointmentsRes, commissionsRes, beforeAfterRes] = await Promise.all([
-      client.from("salons").select("*").eq("owner_id", userId).maybeSingle(),
+      loadSalonRow(client, userId),
       client.from("employees").select("*").order("name"),
       client.from("clients").select("*").order("name"),
       client.from("services").select("*").order("name"),
@@ -433,7 +440,8 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       day_hours: normalizeDayHours(salonRow.day_hours, opensAt, closesAt, openDays),
       whatsapp_notify_enabled: salonRow.whatsapp_notify_enabled === true,
       whatsapp_phone_number_id: salonRow.whatsapp_phone_number_id || null,
-      whatsapp_access_token: salonRow.whatsapp_access_token || null,
+      whatsapp_token_configured: salonRow.whatsapp_token_configured === true || Boolean(salonRow.whatsapp_access_token),
+      whatsapp_access_token: null,
       whatsapp_confirm_template: salonRow.whatsapp_confirm_template || null,
       whatsapp_reminder_template: salonRow.whatsapp_reminder_template || null,
       whatsapp_booking_message: salonRow.whatsapp_booking_message || null,
@@ -756,12 +764,25 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
           throw new Error(`A integração de WhatsApp não está no plano ${planLabel(salon.subscription_plan)}.`)
         }
         const { supabase: client } = await requireClient()
+        let legacyToken: string | null = null
+        if (input.accessToken.trim()) {
+          const saved = await client.rpc("save_whatsapp_credentials", {
+            p_phone_number_id: input.phoneNumberId.trim(),
+            p_access_token: input.accessToken.trim(),
+            p_enabled: input.enabled,
+          })
+          if (saved.error && /schema cache|could not find the function/i.test(saved.error.message)) {
+            legacyToken = input.accessToken.trim()
+          } else if (saved.error) {
+            throw new Error(supabaseErrorMessage(saved.error))
+          }
+        }
         const { error: saveError } = await client
           .from("salons")
           .update({
             whatsapp_notify_enabled: input.enabled,
             whatsapp_phone_number_id: input.phoneNumberId.trim() || null,
-            whatsapp_access_token: input.accessToken.trim() || salon.whatsapp_access_token,
+            ...(legacyToken ? { whatsapp_access_token: legacyToken } : {}),
             whatsapp_confirm_template: input.confirmTemplate.trim() || null,
             whatsapp_reminder_template: input.reminderTemplate.trim() || null,
             notice_confirm: input.noticeConfirm.trim() || null,

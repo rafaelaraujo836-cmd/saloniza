@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Como o Saloniza trata os dados da conta do salão e os dados das clientes cadastradas pelo salão.",
 }
 
-const updated = "10 de dezembro de 2026"
+const updated = "16 de dezembro de 2026"
 
 export default function PrivacyPage() {
   return (
@@ -150,7 +150,17 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xl font-semibold">11. Mudanças desta página</h2>
+            <h2 className="text-xl font-semibold">11. Pedidos e cookies</h2>
+            <p className="text-muted-foreground">
+              Para pedir acesso, correção, exportação ou exclusão, use a <Link href="/privacidade/solicitacao" className="underline">página de solicitação</Link>. O Saloniza usa apenas cookies necessários para entrar e manter a sessão. Não há banner de marketing porque não há Pixel nem Google Analytics. A explicação está na <Link href="/cookies" className="underline">política de cookies</Link>.
+            </p>
+            <p className="text-muted-foreground">
+              A razão social, o CNPJ, o endereço e o e-mail do encarregado ainda precisam ser preenchidos antes da publicação. Enquanto esses dados não estiverem aqui, esta página não declara conformidade integral com a LGPD.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-semibold">12. Mudanças desta página</h2>
             <p className="text-muted-foreground">
               Quando o texto mudar, a data no topo muda junto. O uso do Saloniza depois da atualização vale como ciência da versão publicada aqui. Se a mudança alterar de forma relevante o tratamento da conta, o aviso também pode sair pelo e-mail cadastrado.
             </p>

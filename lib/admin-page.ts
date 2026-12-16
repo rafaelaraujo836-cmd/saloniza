@@ -1,4 +1,4 @@
-export const ADMIN_PAGES = ["home", "finance", "traffic", "leads", "companies", "subscriptions", "referrals", "plans", "settings"] as const
+export const ADMIN_PAGES = ["home", "finance", "traffic", "leads", "companies", "subscriptions", "referrals", "plans", "settings", "events"] as const
 
 export type AdminPageId = (typeof ADMIN_PAGES)[number]
 

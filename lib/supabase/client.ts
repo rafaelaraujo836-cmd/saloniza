@@ -6,5 +6,11 @@ export function createClient() {
   if (!env) {
     throw new Error("Supabase não configurado")
   }
-  return createBrowserClient(env.url, env.key)
+  return createBrowserClient(env.url, env.key, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: typeof window !== "undefined" && window.location.protocol === "https:",
+    },
+  })
 }
