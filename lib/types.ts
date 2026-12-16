@@ -216,6 +216,7 @@ export type ServiceAppointment = {
   notes: string
   payment_status: "pending" | "paid" | "unpaid"
   visit_status: VisitStatus
+  public_token?: string | null
   created_at: string
 }
 

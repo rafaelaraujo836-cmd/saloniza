@@ -1,0 +1,13 @@
+-- Plano de reversão da migração 20261216020000.
+-- Este arquivo está fora da pasta migrations e o Supabase não o aplica sozinho.
+--
+-- Não execute estes comandos no banco publicado.
+-- A reversão correta é restaurar o backup feito imediatamente antes da migração.
+-- A migração substitui funções que o restante do sistema usa. Apagar só as tabelas
+-- novas deixaria essas funções apontando para objetos que não existem mais.
+--
+-- Sequência, se a migração já tiver sido aplicada e precisar voltar:
+-- 1. Pare a publicação do código novo.
+-- 2. Restaure o backup no projeto Supabase.
+-- 3. Confira se o salão que já pagou continua com a assinatura ativa.
+-- 4. Mantenha o site que já está no ar, que conversa com o banco anterior.

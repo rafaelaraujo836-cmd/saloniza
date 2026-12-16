@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client"
 import { availableChainSlots, availableSlots, chainStarts, hoursForDate, isPastStart, normalizeDayHours, saoPauloClock, type BusyBlock } from "@/lib/booking"
 import type { DayHours } from "@/lib/types"
 import { CpfInput } from "@/components/salon/cpf-input"
+import { bookingCodeIsComplete, normalizeBookingCode } from "@/lib/booking-access"
 import { digitsOnly, formatBRL, formatDuration, initials, maskPhone, whatsappHref } from "@/lib/format"
 import { DateInput } from "@/components/salon/date-input"
 import { PrivacyLink } from "@/components/legal/privacy-link"
@@ -97,6 +98,8 @@ export function PublicBooking({ slug }: { slug: string }) {
   const [ddd, setDdd] = useState("")
   const phoneRef = useRef<HTMLInputElement>(null)
   const [phoneNumber, setPhoneNumber] = useState("")
+  const [accessCode, setAccessCode] = useState("")
+  const [confirmationCodes, setConfirmationCodes] = useState<{ id: string; service: string; token: string }[]>([])
   const [mine, setMine] = useState<{ id: string; service: string; scheduled_at: string; starts_at: string; employee: string | null }[]>([])
   const [mineNote, setMineNote] = useState("")
   const [refreshKey, setRefreshKey] = useState(0)
@@ -172,32 +175,35 @@ export function PublicBooking({ slug }: { slug: string }) {
 
   const phoneDigits = `${digitsOnly(ddd)}${digitsOnly(phoneNumber)}`
 
+  const bookingCode = normalizeBookingCode(accessCode)
+  const codeReady = bookingCodeIsComplete(accessCode)
+
   useEffect(() => {
-    if (phoneDigits.length < 10) {
+    if (phoneDigits.length < 10 || !codeReady) {
       setMine([])
-      setMineNote("")
+      if (phoneDigits.length < 10) setMineNote("")
       return
     }
     let cancelled = false
     const timer = window.setTimeout(() => {
       const supabase = createClient()
-      supabase.rpc("public_my_bookings", { p_slug: slug, p_phone: phoneDigits }).then(({ data, error: loadError }) => {
+      supabase.rpc("public_my_bookings", { p_slug: slug, p_phone: phoneDigits, p_code: bookingCode }).then(({ data, error: loadError }) => {
         if (cancelled) return
         if (loadError) {
           setMine([])
-          setMineNote("")
+          setMineNote("Não foi possível consultar o horário.")
           return
         }
         const rows = Array.isArray(data) ? data : []
         setMine(rows)
-        setMineNote(rows.length === 0 ? "" : "")
+        setMineNote(rows.length === 0 ? "Não encontrei horário com este telefone e este código." : "")
       })
     }, 400)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [phoneDigits, slug, refreshKey])
+  }, [bookingCode, codeReady, phoneDigits, slug, refreshKey])
 
   const daySchedule = catalog ? hoursForDate(catalog.day_hours, date) : null
 
@@ -309,11 +315,22 @@ export function PublicBooking({ slug }: { slug: string }) {
             p_employee_id: chain[0].employeeId || null,
           })
     setPending(false)
-    const result = data as { ok?: boolean; error?: string; id?: string; token?: string } | null
+    const result = data as { ok?: boolean; error?: string; id?: string; token?: string; bookings?: { id?: string; token?: string; service_name?: string }[] } | null
     if (saveError || !result?.ok) {
       setError(result?.error || saveError?.message || "Não foi possível agendar.")
       return
     }
+    const codes = Array.isArray(result.bookings)
+      ? result.bookings.flatMap((item) => (
+          item && typeof item.id === "string" && typeof item.token === "string"
+            ? [{ id: item.id, service: item.service_name || "", token: item.token }]
+            : []
+        ))
+      : result.id && result.token
+        ? [{ id: result.id, service: "", token: result.token }]
+        : []
+    setConfirmationCodes(codes)
+    if (codes[0]) setAccessCode(codes[0].token)
     if (held && result.id && result.token && service) {
       setHeld({
         id: result.id,
@@ -376,6 +393,17 @@ export function PublicBooking({ slug }: { slug: string }) {
         cover={catalog.cover_url}
       >
         <div className="space-y-2">
+          {confirmationCodes.length > 0 ? (
+            <div className="space-y-2 rounded-lg border border-border bg-background/50 p-3">
+              <p className="text-sm font-medium text-foreground">Guarde o código deste horário</p>
+              <p className="text-xs text-muted-foreground">Ele confirma que o horário é seu. O telefone sozinho não mostra nem cancela o agendamento.</p>
+              {confirmationCodes.map((item) => (
+                <p key={item.id} className="break-all font-mono text-sm text-foreground">
+                  {item.service ? `${item.service}: ` : ""}{item.token}
+                </p>
+              ))}
+            </div>
+          ) : null}
           {chain.length < 2 ? (
           <Button type="button" className="w-full" onClick={changeTime}>
             Mudar este horário
@@ -738,6 +766,20 @@ export function PublicBooking({ slug }: { slug: string }) {
                 required
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="booking-code">Código do horário</Label>
+              <Input
+                id="booking-code"
+                value={accessCode}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Código da confirmação"
+                onChange={(event) => setAccessCode(event.target.value)}
+              />
+              {phoneDigits.length >= 10 && !codeReady ? (
+                <p className="text-xs text-muted-foreground">Informe o código da confirmação para ver ou cancelar um horário.</p>
+              ) : null}
+            </div>
             {mine.length > 0 ? (
               <div className="space-y-2 rounded-lg border border-border bg-background/50 p-3">
                 <p className="text-sm font-medium text-foreground">Você já tem horário</p>
@@ -756,7 +798,7 @@ export function PublicBooking({ slug }: { slug: string }) {
                       disabled={pending}
                       onClick={async () => {
                         const supabase = createClient()
-                        const result = await supabase.rpc("public_cancel_booking", { p_slug: slug, p_phone: phoneDigits, p_id: row.id })
+                        const result = await supabase.rpc("public_cancel_booking", { p_slug: slug, p_phone: phoneDigits, p_id: row.id, p_code: bookingCode })
                         if (result.error || result.data !== true) {
                           setMineNote("Não foi possível cancelar esse horário.")
                           return

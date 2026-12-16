@@ -5,6 +5,7 @@ import { ChevronDown, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { ClientPaymentDialog } from "@/components/salon/client-payment-dialog"
 import { DateInput } from "@/components/salon/date-input"
+import { MediaImage } from "@/components/salon/media-image"
 import { PersonPhoto } from "@/components/salon/person-photo"
 import { useSalon } from "@/components/salon/salon-provider"
 import { planLabel } from "@/lib/plan-access"
@@ -365,7 +366,7 @@ function StartDate({ value }: { value: string }) {
 function Avatar({ photo, name }: { photo: string | null; name: string }) {
   return (
     <div className="w-12 h-12 rounded-xl overflow-hidden bg-secondary flex items-center justify-center text-sm font-semibold text-muted-foreground shrink-0">
-      {photo ? <img src={photo} alt="" className="w-full h-full object-cover" /> : initials(name)}
+      {photo ? <MediaImage src={photo} className="w-full h-full object-cover" /> : initials(name)}
     </div>
   )
 }
@@ -1243,6 +1244,7 @@ function ClientDialog({ target, onOpenChange }: { target: Client | "new" | null;
                       <div>
                         <p className="text-sm font-medium">{item.service_name}</p>
                         <p className="text-xs text-muted-foreground">{formatShortDate(item.scheduled_at)} · {item.starts_at}</p>
+                        {item.public_token ? <p className="text-xs text-muted-foreground">Código para a cliente: {item.public_token}</p> : null}
                       </div>
                       <div className="flex items-center gap-2">
                         {item.visit_status === "completed" ? <span className="text-xs text-muted-foreground">Concluído</span> : (

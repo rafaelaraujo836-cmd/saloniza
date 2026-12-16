@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
 import { PhotoPicker } from "@/components/salon/photo-picker"
 import { Button } from "@/components/ui/button"
@@ -303,6 +304,24 @@ export function PersonPhoto({
       if (previewRef.current?.startsWith("blob:")) URL.revokeObjectURL(previewRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    const match = existing?.match(/\/salon-media\/([^?]+)/)
+    if (!match) return
+    const path = decodeURIComponent(match[1])
+    const folder = path.split("/")[1]
+    if (folder !== "clients" && folder !== "before-after") return
+    let cancel = false
+    createClient().storage.from("salon-media").createSignedUrl(path, 60 * 30).then(({ data }) => {
+      if (cancel || !data?.signedUrl || previewRef.current?.startsWith("blob:")) return
+      previewRef.current = data.signedUrl
+      setPreview(data.signedUrl)
+      setSource(data.signedUrl)
+    })
+    return () => {
+      cancel = true
+    }
+  }, [existing])
 
   async function onFile(next: File | null) {
     if (!next) return

@@ -11,6 +11,7 @@ import { MetricCard } from "@/components/dashboard/metric-card"
 import { PortalShortcuts } from "@/components/dashboard/sections/portal-modules"
 import { DonutChart } from "@/components/dashboard/donut-chart"
 import { ClientPaymentDialog } from "@/components/salon/client-payment-dialog"
+import { MediaImage } from "@/components/salon/media-image"
 import { PhotoCropDialog } from "@/components/salon/person-photo"
 import { DateInput } from "@/components/salon/date-input"
 import { useSalon } from "@/components/salon/salon-provider"
@@ -449,7 +450,7 @@ export function OverviewSection() {
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-lg overflow-hidden bg-secondary flex items-center justify-center text-sm font-semibold text-muted-foreground shrink-0">
                 {client?.photo_url ? (
-                  <img src={client.photo_url} alt="" className="w-full h-full object-cover" />
+                  <MediaImage src={client.photo_url} className="w-full h-full object-cover" />
                 ) : (
                   initials(client?.name || payment.service_name)
                 )}

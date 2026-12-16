@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { asaasConfig, asaasReadyMessage, asaasRequest, isPaidStatus, paymentRows, type AsaasPayment } from "@/lib/asaas"
+import { classifyBillingNotice, type BillingNoticeKind } from "@/lib/billing-guard"
 import { SUBSCRIPTION_PLANS, type SubscriptionPlanId } from "@/lib/subscription-plans"
 
 type BillingSalon = {
@@ -49,7 +50,14 @@ function planName(catalog: unknown, plan: SubscriptionPlanId) {
   return SUBSCRIPTION_PLANS.find((item) => item.id === plan)?.name || plan
 }
 
-async function callNotice(supabase: SupabaseClient, payment: AsaasPayment, kind: "paid" | "overdue") {
+async function loadVerifiedPayment(id: string) {
+  const payload = await asaasRequest<Record<string, unknown>>("GET", `/payments/${id}`)
+  const [payment] = paymentRows({ data: [payload] })
+  if (!payment || payment.id !== id) throw new Error("O Asaas não confirmou essa cobrança.")
+  return payment
+}
+
+async function callNotice(supabase: SupabaseClient, payment: AsaasPayment, kind: Exclude<BillingNoticeKind, "ignore">) {
   const { webhookToken } = asaasConfig()
   const paidOn = payment.clientPaymentDate || payment.paymentDate || payment.dueDate
   const { data, error } = await supabase.rpc("asaas_apply_notice", {
@@ -296,17 +304,34 @@ export async function syncSubscriptionPayments(supabase: SupabaseClient) {
 
 export async function applyAsaasNotice(supabase: SupabaseClient, body: unknown) {
   if (!body || typeof body !== "object") return
-  const event = (body as { event?: unknown }).event
-  const payment = (body as { payment?: unknown }).payment
-  if (!payment || typeof payment !== "object") return
-  const [row] = paymentRows({ data: [payment] })
-  if (!row) return
-  if (event === "PAYMENT_OVERDUE" || row.status === "OVERDUE") {
-    await callNotice(supabase, row, "overdue")
+  const event = typeof (body as { event?: unknown }).event === "string" ? (body as { event: string }).event : ""
+  const subscription = (body as { subscription?: unknown }).subscription
+  if (event === "SUBSCRIPTION_DELETED" || event === "SUBSCRIPTION_INACTIVATED") {
+    if (!subscription || typeof subscription !== "object") return
+    const row = subscription as Record<string, unknown>
+    if (typeof row.id !== "string") return
+    await callNotice(supabase, {
+      id: "",
+      status: "",
+      value: 0,
+      dueDate: null,
+      paymentDate: null,
+      clientPaymentDate: null,
+      invoiceUrl: null,
+      subscription: row.id,
+      customer: typeof row.customer === "string" ? row.customer : "",
+      externalReference: typeof row.externalReference === "string" ? row.externalReference : "",
+    }, "cancelled")
     return
   }
-  if (event === "PAYMENT_RECEIVED" || event === "PAYMENT_CONFIRMED" || event === "PAYMENT_RECEIVED_IN_CASH" || isPaidStatus(row.status)) {
-    await callNotice(supabase, row, "paid")
-    await applyPendingReferralRewards(supabase).catch(() => undefined)
-  }
+
+  const payment = (body as { payment?: unknown }).payment
+  if (!payment || typeof payment !== "object") return
+  const [claimed] = paymentRows({ data: [payment] })
+  if (!claimed) return
+  const verified = await loadVerifiedPayment(claimed.id)
+  const kind = classifyBillingNotice(event, verified.status)
+  if (kind === "ignore") return
+  await callNotice(supabase, verified, kind)
+  if (kind === "paid") await applyPendingReferralRewards(supabase).catch(() => undefined)
 }
