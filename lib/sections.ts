@@ -25,6 +25,7 @@ const SECTIONS: Section[] = [
 ]
 
 export function parseSection(value: string | null | undefined): Section {
+  if (value === "room" || value === "profile") return "overview"
   if (value && SECTIONS.includes(value as Section)) return value as Section
   return "overview"
 }
