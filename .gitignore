@@ -23,6 +23,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# supabase cli cache
+supabase/.temp/
+
 # local editor checkpoints
 .theme-checkpoints/
 

@@ -687,7 +687,19 @@ $$;
 
 revoke all on function public.separate_private_media() from public, anon, authenticated;
 
-alter table storage.objects enable row level security;
+do $$
+begin
+  if exists (
+    select 1
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'storage'
+      and c.relname = 'objects'
+      and c.relowner = current_user::regrole
+  ) then
+    alter table storage.objects enable row level security;
+  end if;
+end $$;
 
 drop policy if exists "salon media public read" on storage.objects;
 create policy "salon media public read" on storage.objects
