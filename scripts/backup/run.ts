@@ -1,58 +1,79 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from "node:fs"
-import { join, resolve } from "node:path"
-import { encryptBundle, planRetention, type BackupBundle } from "../../lib/backup/archive"
+import { exportSnapshot } from "../../lib/backup/remote"
+import { snapshotCounts } from "../../lib/backup/snapshot"
+import { driveReady, uploadEncrypted } from "../../lib/backup/drive"
+import { existsSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { writeEncrypted } from "./store"
 
-const dir = process.env.BACKUP_DIR
-const key = process.env.BACKUP_KEY
-if (!dir || !key) {
-  console.error("Defina BACKUP_DIR fora do repositório e BACKUP_KEY com 32 bytes em base64.")
-  process.exit(1)
+loadIsolatedEnv()
+
+async function main() {
+  const destination = process.env.BACKUP_DESTINATION || "local"
+  const key = process.env.BACKUP_KEY || ""
+  const url = process.env.BACKUP_SUPABASE_URL || ""
+  const apiKey = process.env.BACKUP_SUPABASE_KEY || ""
+  const onActions = process.env.GITHUB_ACTIONS === "true"
+  if (destination === "google-drive" && !driveReady()) {
+    stop("Google Drive ainda não está autorizado. Nenhum dado foi lido nem enviado.", onActions)
+  }
+  if (destination !== "google-drive" && !process.env.BACKUP_DIR) {
+    stop("Defina BACKUP_DIR fora do repositório.", false)
+  }
+  if (onActions && destination !== "google-drive") {
+    stop("No GitHub o backup só segue para o Google Drive. Nada foi copiado.", true)
+  }
+  if (!key || !url || !apiKey) {
+    stop("Defina BACKUP_KEY, BACKUP_SUPABASE_URL e BACKUP_SUPABASE_KEY do projeto isolado.", onActions)
+  }
+  const tables = listEnv("BACKUP_TABLES")
+  const buckets = listEnv("BACKUP_BUCKETS")
+  const full = process.env.BACKUP_SCOPE === "full"
+  const snapshot = await exportSnapshot({ url, key: apiKey, tables, buckets, full })
+  const counts = snapshotCounts(snapshot)
+  let location = "google-drive"
+  if (destination !== "google-drive") {
+    const stored = writeEncrypted(process.env.BACKUP_DIR || "", snapshot, key)
+    location = stored.fileName
+    const sidecar = readFileSync(join(process.env.BACKUP_DIR || "", `${stored.fileName}.sha256`), "utf8").trim()
+    if (sidecar !== stored.sha256) throw new Error("A conferência local do SHA-256 falhou.")
+  }
+  if (destination === "google-drive") {
+    const { encryptBundle } = await import("../../lib/backup/archive")
+    const encrypted = encryptBundle(
+      { createdAt: snapshot.createdAt, files: [{ name: "snapshot.json", body: JSON.stringify(snapshot) }] },
+      key,
+    )
+    await uploadEncrypted(`saloniza-${snapshot.createdAt.replace(/[:.]/g, "-")}.bin`, encrypted.payload, snapshot.createdAt)
+  }
+  console.log(`backup ok tabelas=${counts.tables} linhas=${counts.rows} arquivos=${counts.objects} destino=${location}`)
 }
 
-const target = resolve(dir)
-const repo = resolve(process.cwd())
-if (target === repo || target.startsWith(repo + "\\") || target.startsWith(repo + "/")) {
-  console.error("O backup não pode ficar dentro do repositório.")
-  process.exit(1)
+function listEnv(name: string) {
+  return (process.env[name] || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
 }
 
-const files = readdirSync(join(repo, "supabase", "migrations"))
-  .filter((name) => name.endsWith(".sql"))
-  .map((name) => ({ name, body: readFileSync(join(repo, "supabase", "migrations", name), "utf8") }))
-
-const bundle: BackupBundle = {
-  createdAt: new Date().toISOString(),
-  files: [
-    ...files,
-    {
-      name: "inventory.json",
-      body: JSON.stringify({
-        includes: ["migrations"],
-        excludes: ["auth users", "storage objects", "env secrets", "vault keys"],
-        databaseUrlConfigured: Boolean(process.env.DATABASE_URL),
-      }),
-    },
-  ],
+function stop(message: string, soft: boolean): never {
+  console.error(message)
+  process.exitCode = soft ? 0 : 1
+  throw new Error(message)
 }
 
-if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL ausente. Esta execução guarda só a estrutura versionada, não os dados.")
+function loadIsolatedEnv() {
+  if (!existsSync(".env.isolated")) return
+  const force = process.env.BACKUP_USE_ISOLATED === "1"
+  for (const line of readFileSync(".env.isolated", "utf8").split(/\r?\n/)) {
+    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line)
+    if (!match || (!force && process.env[match[1]])) continue
+    process.env[match[1]] = match[2]
+  }
 }
 
-const encrypted = encryptBundle(bundle, key)
-mkdirSync(target, { recursive: true })
-const fileName = `saloniza-${bundle.createdAt.replace(/[:.]/g, "-")}.bin`
-writeFileSync(join(target, fileName), encrypted.payload)
-writeFileSync(join(target, `${fileName}.sha256`), encrypted.sha256)
-
-const stamps = readdirSync(target)
-  .filter((name) => name.endsWith(".bin"))
-  .map((name) => statSync(join(target, name)).mtime.toISOString())
-const plan = planRetention(stamps)
-for (const stamp of plan.drop) {
-  const match = readdirSync(target).find((name) => statSync(join(target, name)).mtime.toISOString() === stamp)
-  if (!match) continue
-  unlinkSync(join(target, match))
-}
-
-console.log(`backup estrutural cifrado em ${fileName}`)
+main().catch((error: unknown) => {
+  if (process.exitCode !== undefined) return
+  const message = error instanceof Error ? error.message : "falha desconhecida"
+  console.error(message)
+  process.exitCode = 1
+})

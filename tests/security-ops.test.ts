@@ -1,7 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { randomBytes } from "node:crypto"
+import { createHash } from "node:crypto"
 import { decryptBundle, encryptBundle, fictionalSalonBackup, planRetention, restoredRows } from "../lib/backup/archive.ts"
+import { driveReady } from "../lib/backup/drive.ts"
+import { assertIsolatedProject, assertSnapshot, hashRows, omitSecrets } from "../lib/backup/snapshot.ts"
 import { scrubEvent, scrubText } from "../lib/monitor/scrub.ts"
 import { sanitizeImageBytes } from "../lib/security/image.ts"
 import { encryptText, decryptText, hotp, isAdminMfaChallenge, isAdminSessionToken, totpAt, verifyTotp, base32Encode } from "../lib/security/totp.ts"
@@ -67,6 +70,34 @@ test("backup fictício cifrado restaura vínculo, pagamento e política", () => 
   assert.equal(rows.payments[0].amount, 99.9)
   assert.match(restored.files.find((file) => file.name === "policies.sql")?.body || "", /salon_isolation/)
   assert.equal(encrypted.payload.toString("utf8").includes("Cliente Fictício"), false)
+})
+
+test("a cópia omite token, recusa produção e confere o arquivo", () => {
+  const rows = [omitSecrets({ id: "1", name: "A", whatsapp_access_token: "segredo", whatsapp_token_configured: true })]
+  assert.equal("whatsapp_access_token" in rows[0], false)
+  assert.equal(rows[0].whatsapp_token_configured, true)
+  const bytes = Buffer.from("arquivo-ficticio")
+  const snapshot = {
+    createdAt: "2026-12-16T00:00:00.000Z",
+    tables: [{ name: "salons", rows, sha256: hashRows(rows) }],
+    objects: [{
+      bucket: "backup-lab",
+      path: "lab/ficticio.txt",
+      contentType: "text/plain",
+      base64: bytes.toString("base64"),
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    }],
+    excluded: ["salon_integration_secrets"],
+  }
+  assertSnapshot(snapshot)
+  snapshot.objects[0].base64 = Buffer.from("trocado").toString("base64")
+  assert.throws(() => assertSnapshot(snapshot), /Integridade do arquivo/)
+  assert.throws(() => assertIsolatedProject("https://lwtmajevcszsnhirowkx.supabase.co"), /isolado/)
+  assert.doesNotThrow(() => assertIsolatedProject("https://pmxinsxnkjampxotsiek.supabase.co"))
+  const previous = process.env.GOOGLE_DRIVE_REFRESH_TOKEN
+  delete process.env.GOOGLE_DRIVE_REFRESH_TOKEN
+  assert.equal(driveReady(), false)
+  if (previous) process.env.GOOGLE_DRIVE_REFRESH_TOKEN = previous
 })
 
 test("a retenção guarda diários recentes e solta o excedente", () => {

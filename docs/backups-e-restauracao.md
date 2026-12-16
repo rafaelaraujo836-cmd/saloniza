@@ -1,34 +1,40 @@
 # Backups e restauração
 
-## O que o plano do Supabase não faz sozinho
+## O que o plano gratuito do Supabase não faz
 
-Backup de banco, quando existe no plano, não inclui os arquivos do Storage, os usuários do Auth, as chaves do Vault, as variáveis da Vercel nem a configuração de URL do login. O plano gratuito não entrega cópia baixável para guardar fora da Supabase.
+O plano gratuito não entrega uma cópia baixável do banco. Um backup de banco, quando existe, também não inclui os arquivos do Storage, os usuários do Auth, as chaves do Vault nem as variáveis da Vercel.
 
-## O que foi implementado
+## O que a rotina faz
 
-- `lib/backup/archive.ts` cifra um pacote com AES-256-GCM e verifica o SHA-256.
-- A retenção de referência é 7 diários, 4 semanais e 3 mensais.
-- `scripts/backup/run.ts` grava fora do repositório só a estrutura das migrações quando `BACKUP_DIR` e `BACKUP_KEY` existem. Sem `DATABASE_URL`, ele não copia dados de clientes.
-- O teste `tests/security-ops.test.ts` cifra, decifra e confere cliente, horário, pagamento e uma política num pacote fictício.
+`scripts/backup/run.ts` lê as tabelas públicas e os arquivos do Storage do projeto isolado, tira colunas de token e senha, cifra o pacote com AES-256-GCM e grava o SHA-256. A retenção fica em 7 diários, 4 semanais e 3 mensais. `scripts/backup/restore.ts` confere o SHA-256 e a cifra antes de repor as linhas e os arquivos.
 
-## O que ainda não está ativo
+A cópia não inclui `auth.users`, o Vault nem as tabelas de segredo do WhatsApp e do segundo fator do administrador. Esses itens precisam ser recolocados à parte.
 
-Não há cópia automática diária dos dados reais nem dos arquivos, porque isso precisa de um destino fora da Supabase e da Vercel, com chave separada, e de autorização para sair dado pessoal desse ambiente. GitHub não deve guardar esse backup.
+A URL de produção é recusada. O padrão só aceita o projeto `saloniza-testes`.
 
-## Como restaurar um pacote cifrado
+## O que foi provado
 
-1. Decifrar com a mesma `BACKUP_KEY`.
-2. Conferir o SHA-256 antes de importar.
-3. Restaurar primeiro num banco vazio.
-4. Conferir se o horário ainda aponta para a cliente, se o pagamento permanece ligado ao salão e se as políticas de isolamento voltaram.
-5. Recolocar à parte os usuários do Auth, os arquivos do Storage, as chaves e as variáveis.
-6. Só então repetir o procedimento no banco que voltará ao ar.
+No `saloniza-testes`, uma cópia com salão, cliente, horário, pagamento e um arquivo fictícios foi cifrada, apagada e lida de volta. O horário voltou ligado à cliente, o pagamento ao salão, e o arquivo com o mesmo SHA-256. A chave anônima não consegue recriar o salão: a regra do banco só deixa o próprio usuário criar a conta. A reposição dessa linha usou privilégio de banco no laboratório, e esse acesso foi removido em seguida. A restauração automática completa precisa da chave `service_role` do projeto isolado.
 
-## Antes de uma migração de produção
+Nenhum dado real foi enviado para fora.
 
-Rodar um backup completo do banco e uma cópia do Storage para o destino autorizado. Guardar o identificador e o horário. Não aplicar a migração se a cópia não tiver sido lida de volta num banco descartável.
+## Destino externo
 
-## Metas realistas enquanto a cópia externa não existe
+O destino previsto é uma pasta vazia no Google Drive, com os 15 GB gratuitos da conta Google. O arquivo que sairia da máquina já estaria cifrado. O envio só acontece com `BACKUP_DESTINATION=google-drive` e as quatro variáveis `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN` e `GOOGLE_DRIVE_FOLDER_ID`.
 
-- Perda máxima de dados: até 24 horas depois que a cópia diária estiver ligada. Hoje, sem essa cópia, a meta não está cumprida.
-- Tempo para voltar: algumas horas para o banco, mais o tempo de repor arquivos, login e chaves. Não há um teste de restauração de produção.
+Essa autorização ainda não foi feita. Nada foi enviado ao Drive, nem dado fictício.
+
+O GitHub não guarda o arquivo. O workflow diário usa o mesmo script, mas só lê o banco quando a chave, a credencial do projeto isolado e o Drive estão autorizados. O agendamento do GitHub passa a valer quando o workflow estiver na branch padrão.
+
+## Como restaurar
+
+1. Ter a mesma `BACKUP_KEY`.
+2. Conferir o SHA-256. O script faz isso antes de decifrar.
+3. Rodar a restauração primeiro no projeto isolado, com `BACKUP_APPLY=1`.
+4. Conferir o vínculo do horário com a cliente, o pagamento com o salão e o SHA-256 do arquivo.
+5. Recolocar usuários do Auth, tokens e chaves, que ficam de fora da cópia.
+6. Só repetir o procedimento no banco que voltará ao ar depois de uma autorização explícita.
+
+## O que ainda depende de autorização
+
+A cópia automática de tudo o que está no projeto isolado precisa da chave `service_role` desse projeto, guardada fora do repositório, e da pasta no Drive. Sem isso, a rotina não lê o banco no GitHub. A meta de perder no máximo um dia de dados passa a valer quando essa cópia diária estiver saindo.

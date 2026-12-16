@@ -2,15 +2,91 @@ name: Disponibilidade
 
 on:
   workflow_dispatch:
+    inputs:
+      probe:
+        description: agendado, up ou down
+        required: false
+        default: agendado
+        type: choice
+        options:
+          - agendado
+          - up
+          - down
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+  issues: write
 
 jobs:
   ping:
-    if: vars.HEALTHCHECK_URL != ''
     runs-on: ubuntu-latest
     steps:
-      - name: Consultar o endpoint público
-        run: curl --fail --silent --show-error --max-time 20 "$HEALTHCHECK_URL" | grep -q '"ok":true'
+      - uses: actions/checkout@v4
+      - id: check
+        continue-on-error: true
         env:
-          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+          HEALTHCHECK_KEY: ${{ secrets.HEALTHCHECK_KEY }}
+          PROBE: ${{ github.event.inputs.probe || 'agendado' }}
+        run: node scripts/monitor/health.mjs
+      - name: Abrir alerta de falha
+        if: steps.check.outputs.state == 'down'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const label = "disponibilidade"
+            try {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: label,
+                color: "b60205",
+                description: "Alerta de disponibilidade do ambiente isolado"
+              })
+            } catch (error) {}
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: label
+            })
+            if (open.data.length === 0) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: "Disponibilidade: o ambiente isolado não respondeu",
+                labels: [label],
+                body: "A checagem de saúde falhou. Nenhum dado de salão entra neste alerta. Uma execução seguinte bem-sucedida fecha este aviso."
+              })
+            }
+      - name: Avisar a recuperação
+        if: steps.check.outputs.state == 'up'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: "disponibilidade"
+            })
+            for (const issue of open.data) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: "A checagem de saúde voltou a responder."
+              })
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: "closed",
+                state_reason: "completed"
+              })
+            }
+      - name: Preservar a falha do job
+        if: steps.check.outputs.state == 'down'
+        run: exit 1

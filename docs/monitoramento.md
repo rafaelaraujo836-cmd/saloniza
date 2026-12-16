@@ -4,16 +4,18 @@
 
 `lib/monitor/scrub.ts` corta e-mail, telefone, token, JWT e campos com nome de senha ou segredo antes de qualquer registro. `captureOps` grava só a mensagem já limpa em `ops_incidents`, quando a chave de serviço existe.
 
-O Sentry não está ligado. Para ligar, crie o projeto gratuito, revise o contrato de dados e coloque `SENTRY_DSN` só no servidor. Não ative replay de sessão nem rastreamento de marketing. O teste local prova a limpeza; não prova que um alerta chegou a uma caixa de entrada.
+O Sentry não está ligado. Para ligar, crie o projeto gratuito, revise o contrato de dados e coloque `SENTRY_DSN` só no servidor. Não ative replay de sessão nem rastreamento de marketing.
 
 ## Disponibilidade
 
-`GET /api/health` responde `{ "ok": true }` ou `{ "ok": false }`. Não informa versão, nome de tabela nem dado de salão.
+O workflow `.github/workflows/disponibilidade.yml` consulta a saúde a cada 5 minutos. O repositório é público, então os minutos do GitHub Actions não são cobrados. O relógio do GitHub pode atrasar alguns minutos. O agendamento só dispara quando o workflow está na branch padrão; até lá, a checagem manual na branch prova o alerta.
 
-O workflow `.github/workflows/disponibilidade.yml` só consulta a URL se a variável `HEALTHCHECK_URL` existir no GitHub. Sem essa variável, nada está sendo vigiado. O GitHub avisa o dono do repositório quando o workflow falha. Não crie a variável apontando para produção antes de publicar o endpoint.
+O alvo configurado é a função `health_ok` do projeto isolado `saloniza-testes`, não o site de produção. A URL e a chave ficam em segredos do GitHub, não no repositório.
+
+Se a resposta não for saudável, o job falha e abre um aviso com o rótulo `disponibilidade`. Quando uma execução seguinte responde, o aviso é comentado e fechado. Uma execução sem segredo configurado não abre nem fecha aviso.
+
+Não aponte esse segredo para `saloniza.com` antes de publicar o endpoint `/api/health`.
 
 ## Consumo
 
-Não há alerta automático de 70%, 85% e 95% dentro da Vercel ou da Supabase nesta etapa. Os painéis desses serviços é que mostram armazenamento, transferência e funções. Conferir lá antes de abrir para clientes reais. Nenhum plano foi alterado.
-
-O plano gratuito da Supabase e da Vercel pode não cobrir o uso comercial pretendido, backup baixável e os limites de banco, Storage e funções. Isso precisa ser confirmado na conta, sem contratar daqui.
+Não há alerta automático de 70%, 85% e 95% dentro da Vercel ou da Supabase. Os painéis desses serviços é que mostram armazenamento, transferência e funções. Nenhum plano foi alterado.
