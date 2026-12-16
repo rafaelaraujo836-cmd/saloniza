@@ -306,13 +306,14 @@ export function PersonPhoto({
   }, [])
 
   useEffect(() => {
-    const match = existing?.match(/\/salon-media\/([^?]+)/)
+    const match = existing?.match(/\/(salon-private|salon-media)\/([^?]+)/)
     if (!match) return
-    const path = decodeURIComponent(match[1])
+    const bucket = match[1]
+    const path = decodeURIComponent(match[2])
     const folder = path.split("/")[1]
-    if (folder !== "clients" && folder !== "before-after") return
+    if (bucket !== "salon-private" && folder !== "clients" && folder !== "before-after" && folder !== "internal") return
     let cancel = false
-    createClient().storage.from("salon-media").createSignedUrl(path, 60 * 30).then(({ data }) => {
+    createClient().storage.from(bucket).createSignedUrl(path, 60 * 30).then(({ data }) => {
       if (cancel || !data?.signedUrl || previewRef.current?.startsWith("blob:")) return
       previewRef.current = data.signedUrl
       setPreview(data.signedUrl)

@@ -256,6 +256,8 @@ function asNumber(value: unknown) {
   return Number(value || 0)
 }
 
+const publicPhotoFolders = new Set(["salon", "cover", "employees", "services"])
+
 async function uploadPhoto(supabase: SupabaseClient, userId: string, folder: string, file: File) {
   if (!file.type.startsWith("image/")) {
     throw new Error("Envie um arquivo de imagem.")
@@ -266,12 +268,22 @@ async function uploadPhoto(supabase: SupabaseClient, userId: string, folder: str
   const rawExt = file.name.split(".").pop() || "jpg"
   const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg"
   const path = `${userId}/${folder}/${crypto.randomUUID()}.${ext}`
-  const { error } = await supabase.storage.from("salon-media").upload(path, file, {
+  const bucket = publicPhotoFolders.has(folder) ? "salon-media" : "salon-private"
+  const { error } = await supabase.storage.from(bucket).upload(path, file, {
     contentType: file.type,
     upsert: false,
   })
   if (error) throw new Error(supabaseErrorMessage(error))
-  return supabase.storage.from("salon-media").getPublicUrl(path).data.publicUrl
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+}
+
+async function alignOwnedPhoto(supabase: SupabaseClient, url: string | null, visible: boolean) {
+  if (!url || !/\/salon-(media|private)\//.test(url)) return url
+  const isPublic = url.includes("/salon-media/") && !url.includes("/salon-private/")
+  if (isPublic === visible) return url
+  const moved = await supabase.rpc("publish_owned_photo", { p_url: url, p_public: visible })
+  if (moved.error) throw new Error(supabaseErrorMessage(moved.error))
+  return typeof moved.data === "string" ? moved.data : url
 }
 
 function SetupScreen() {
@@ -1104,7 +1116,8 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
           throw new Error(`Produtos e estoque entram no plano Profissional. O plano ativo é ${planLabel(salon.subscription_plan)}.`)
         }
         const { supabase: client, user: current } = await requireClient()
-        const photo_url = photo ? await uploadPhoto(client, current.id, "products", photo) : null
+        const uploaded = photo ? await uploadPhoto(client, current.id, "products", photo) : null
+        const photo_url = await alignOwnedPhoto(client, uploaded, input.show_public)
         const quantity = Math.max(0, Math.floor(input.quantity))
         const { data, error: saveError } = await client
           .from("products")
@@ -1144,7 +1157,8 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
         const currentProduct = products.find((item) => item.id === id)
         if (!currentProduct) throw new Error("Produto não encontrado.")
         const quantity = Math.max(0, Math.floor(input.quantity))
-        const photo_url = photo ? await uploadPhoto(client, current.id, "products", photo) : currentProduct.photo_url
+        const uploaded = photo ? await uploadPhoto(client, current.id, "products", photo) : currentProduct.photo_url
+        const photo_url = await alignOwnedPhoto(client, uploaded, input.show_public)
         const { error: saveError } = await client
           .from("products")
           .update({

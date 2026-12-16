@@ -1,13 +1,23 @@
--- Plano de reversão da migração 20261216020000.
+-- Plano de reversão das migrações 20261216020000 e 20261216030000.
 -- Este arquivo está fora da pasta migrations e o Supabase não o aplica sozinho.
 --
 -- Não execute estes comandos no banco publicado.
--- A reversão correta é restaurar o backup feito imediatamente antes da migração.
--- A migração substitui funções que o restante do sistema usa. Apagar só as tabelas
--- novas deixaria essas funções apontando para objetos que não existem mais.
+-- A reversão correta é restaurar o backup feito imediatamente antes das migrações.
+-- Elas substituem funções que o restante do sistema usa e movem arquivos de um
+-- bucket para outro. Apagar só as tabelas novas deixaria o sistema inconsistente.
 --
--- Sequência, se a migração já tiver sido aplicada e precisar voltar:
--- 1. Pare a publicação do código novo.
--- 2. Restaure o backup no projeto Supabase.
--- 3. Confira se o salão que já pagou continua com a assinatura ativa.
--- 4. Mantenha o site que já está no ar, que conversa com o banco anterior.
+-- Antes de aplicar qualquer coisa em produção:
+-- 1. No painel do Supabase, baixe um backup do banco (Database -> Backups).
+-- 2. Baixe também os arquivos do bucket salon-media. A migração muda o bucket
+--    de fotos de clientes, fotos internas e fotos que não estão na vitrine.
+--    O arquivo em si não é regravado: muda só o bucket em que ele está.
+-- 3. Confira que require_subscription continua false.
+-- 4. Aplique as duas migrações e, em seguida, publique este código.
+--    O código antigo não abre arquivo do bucket privado. O código novo, sozinho,
+--    passa a gravar nesse bucket, que ainda não existe se a migração não rodou.
+--
+-- Se precisar voltar depois da aplicação:
+-- 1. Pare a publicação do código novo e volte o site que já está no ar.
+-- 2. Restaure o backup do banco e os arquivos do armazenamento.
+-- 3. Confira se o salão que já pagou continua com o período da mensalidade.
+-- 4. Não rode um script que apague tabelas ou funções pela metade.

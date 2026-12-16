@@ -34,6 +34,7 @@ type Board = {
   character_id?: string
   appointments: BoardAppointment[]
   commissions: { id: string; service: string; date: string; amount: number }[]
+  blocked?: string | null
 }
 
 export function StaffPortal({ slug }: { slug: string }) {
@@ -174,6 +175,27 @@ export function StaffPortal({ slug }: { slug: string }) {
         <p className="text-sm text-muted-foreground">O salão ainda precisa salvar o e-mail desta pessoa para ela conseguir entrar.</p>
         <InstallSalonizaButton className="w-full" />
       </Shell>
+    )
+  }
+  if (board?.blocked === "subscription") {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b border-border px-4 py-4 sm:px-6">
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground">{board.salon}</p>
+              <h1 className="text-lg font-semibold">{board.name}</h1>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={() => void signOut()}>Sair</Button>
+          </div>
+        </header>
+        <main className="mx-auto max-w-3xl p-4 sm:p-6">
+          <section className="rounded-xl border border-border bg-card p-5">
+            <h2 className="text-base font-semibold">A assinatura do salão precisa ser regularizada</h2>
+            <p className="mt-2 text-sm text-muted-foreground">A agenda fica disponível de novo quando o estabelecimento concluir a assinatura. Quem administra a conta faz isso em Assinatura.</p>
+          </section>
+        </main>
+      </div>
     )
   }
   if (board) {

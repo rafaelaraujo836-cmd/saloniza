@@ -99,7 +99,18 @@ export function GallerySection() {
                     onClick={async (event) => {
                       event.stopPropagation()
                       const supabase = createClient()
-                      const { error } = await supabase.from("before_after_cases").update({ show_public: !item.show_public }).eq("id", item.id)
+                      const next = !item.show_public
+                      const before = await supabase.rpc("publish_owned_photo", { p_url: item.before_photo_url, p_public: next })
+                      const after = await supabase.rpc("publish_owned_photo", { p_url: item.after_photo_url, p_public: next })
+                      if (before.error || after.error) {
+                        toast.error(supabaseErrorMessage(before.error || after.error))
+                        return
+                      }
+                      const { error } = await supabase.from("before_after_cases").update({
+                        show_public: next,
+                        before_photo_url: typeof before.data === "string" ? before.data : item.before_photo_url,
+                        after_photo_url: typeof after.data === "string" ? after.data : item.after_photo_url,
+                      }).eq("id", item.id)
                       if (error) toast.error(supabaseErrorMessage(error))
                       else {
                         toast.success(item.show_public ? "Foto retirada da vitrine" : "Foto publicada na vitrine")

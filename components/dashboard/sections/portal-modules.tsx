@@ -7,6 +7,7 @@ import { CharacterFace, CHARACTER_IDS } from "@/lib/characters"
 import { sectionHref } from "@/lib/sections"
 import { createClient } from "@/lib/supabase/client"
 import { supabaseErrorMessage } from "@/lib/supabase/errors"
+import { MediaImage } from "@/components/salon/media-image"
 import { useSalon } from "@/components/salon/salon-provider"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -341,9 +342,9 @@ export function ToolsSection() {
     const supabase = createClient()
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg"
     const path = `${user.id}/internal/${crypto.randomUUID()}.${ext}`
-    const uploaded = await supabase.storage.from("salon-media").upload(path, file, { contentType: file.type })
+    const uploaded = await supabase.storage.from("salon-private").upload(path, file, { contentType: file.type })
     if (uploaded.error) return toast.error(supabaseErrorMessage(uploaded.error))
-    const image_url = supabase.storage.from("salon-media").getPublicUrl(path).data.publicUrl
+    const image_url = supabase.storage.from("salon-private").getPublicUrl(path).data.publicUrl
     const { error } = await supabase.from("team_gallery").insert({ owner_id: user.id, image_url, caption: caption.trim() })
     if (error) return toast.error(supabaseErrorMessage(error))
     setCaption("")
@@ -415,7 +416,7 @@ export function ToolsSection() {
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {shots.map((shot) => (
             <figure key={shot.id}>
-              <img src={shot.image_url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+              <MediaImage src={shot.image_url} alt="" className="aspect-square w-full rounded-lg object-cover" />
               {shot.caption ? <figcaption className="mt-1 text-xs text-muted-foreground">{shot.caption}</figcaption> : null}
             </figure>
           ))}
