@@ -3,16 +3,17 @@
 --
 -- Não execute estes comandos no banco publicado.
 -- A reversão correta é restaurar o backup feito imediatamente antes das migrações.
--- Elas substituem funções que o restante do sistema usa e movem arquivos de um
--- bucket para outro. Apagar só as tabelas novas deixaria o sistema inconsistente.
+-- Elas substituem funções que o restante do sistema usa. A migração cria o
+-- bucket privado, mas não move os arquivos. A cópia usa a API do Storage,
+-- confere se a imagem abre e só então apaga a original.
 --
 -- Antes de aplicar qualquer coisa em produção:
 -- 1. No painel do Supabase, baixe um backup do banco (Database -> Backups).
--- 2. Baixe também os arquivos do bucket salon-media. A migração muda o bucket
---    de fotos de clientes, fotos internas e fotos que não estão na vitrine.
---    O arquivo em si não é regravado: muda só o bucket em que ele está.
+-- 2. Baixe também os arquivos do bucket salon-media.
 -- 3. Confira que require_subscription continua false.
--- 4. Aplique as duas migrações e, em seguida, publique este código.
+-- 4. Aplique as migrações e, em seguida, publique este código.
+-- 5. Depois disso, copie os arquivos pela API do Storage. Não altere
+--    storage.objects direto. A cópia confere se a imagem abre antes de apagar a original.
 --    O código antigo não abre arquivo do bucket privado. O código novo, sozinho,
 --    passa a gravar nesse bucket, que ainda não existe se a migração não rodou.
 --

@@ -216,6 +216,7 @@ declare
   v_end date;
   v_today date := (timezone('America/Sao_Paulo', now()))::date;
   v_kept boolean;
+  v_inserted uuid;
 begin
   perform public.asaas_require(p_token);
 
@@ -247,6 +248,8 @@ begin
     or not exists (select 1 from public.salons where id = v_salon) then
     raise exception 'Salão não encontrado.';
   end if;
+
+  perform pg_advisory_xact_lock(hashtext(v_salon::text));
 
   v_kept := exists (
     select 1 from public.subscription_payments p
@@ -324,18 +327,15 @@ begin
 
   select price into v_price from public.platform_plans where id = v_plan;
   v_amount := round(coalesce(p_amount, 0), 2);
-  if v_price is null or v_amount + 0.009 < v_price then
-    if v_amount = 0 then
-      select r.id into v_reward
-      from public.referral_rewards r
-      where r.salon_id = v_salon
-        and r.applied_at is null
-      order by r.milestone, r.earned_at
-      limit 1;
-    end if;
-    if v_reward is null then
-      return 'skip';
-    end if;
+  select r.id into v_reward
+  from public.referral_rewards r
+  where r.salon_id = v_salon
+    and r.asaas_payment_id = p_payment_id
+    and r.applied_at is null
+  order by r.milestone, r.earned_at
+  limit 1;
+  if v_reward is null and (v_price is null or v_amount + 0.009 < v_price) then
+    return 'skip';
   end if;
 
   v_start := coalesce(p_paid_on, v_today);
@@ -351,7 +351,20 @@ begin
 
   select asaas_subscription_id into v_old from public.salons where id = v_salon;
 
+  v_inserted := null;
   if v_reward is null then
+    insert into public.subscription_payments (
+      salon_id, owner_id, plan_id, amount, paid_at, asaas_payment_id, period_start, period_end
+    )
+    select s.id, s.owner_id, v_plan, v_amount, coalesce(p_paid_on, v_today), p_payment_id, v_start, v_end
+    from public.salons s
+    where s.id = v_salon
+    on conflict (asaas_payment_id) where asaas_payment_id is not null do nothing
+    returning id into v_inserted;
+    if v_inserted is null then
+      return 'skip';
+    end if;
+
     update public.salons
     set
       subscription_plan = v_plan,
@@ -370,16 +383,20 @@ begin
       updated_at = now()
     where id = v_salon;
 
+    perform public.referral_on_paid(v_salon, p_payment_id);
+  else
     insert into public.subscription_payments (
       salon_id, owner_id, plan_id, amount, paid_at, asaas_payment_id, period_start, period_end
     )
-    select s.id, s.owner_id, v_plan, v_amount, coalesce(p_paid_on, v_today), p_payment_id, v_start, v_end
+    select s.id, s.owner_id, s.subscription_plan, 0, coalesce(p_paid_on, v_today), p_payment_id, v_start, v_end
     from public.salons s
     where s.id = v_salon
-    on conflict (asaas_payment_id) where asaas_payment_id is not null do nothing;
+    on conflict (asaas_payment_id) where asaas_payment_id is not null do nothing
+    returning id into v_inserted;
+    if v_inserted is null then
+      return 'skip';
+    end if;
 
-    perform public.referral_on_paid(v_salon, p_payment_id);
-  else
     update public.salons
     set
       subscription_active = true,
@@ -389,18 +406,10 @@ begin
       updated_at = now()
     where id = v_salon;
 
-    insert into public.subscription_payments (
-      salon_id, owner_id, plan_id, amount, paid_at, asaas_payment_id, period_start, period_end
-    )
-    select s.id, s.owner_id, s.subscription_plan, 0, coalesce(p_paid_on, v_today), p_payment_id, v_start, v_end
-    from public.salons s
-    where s.id = v_salon
-    on conflict (asaas_payment_id) where asaas_payment_id is not null do nothing;
-
     update public.referral_rewards
-    set applied_at = now(), asaas_payment_id = p_payment_id
+    set applied_at = coalesce(applied_at, now()), asaas_payment_id = p_payment_id
     where id = v_reward
-      and applied_at is null;
+      and asaas_payment_id = p_payment_id;
   end if;
 
   if v_reward is null and v_old is not null and v_old <> v_subscription then
@@ -640,37 +649,10 @@ create or replace function public.publish_owned_photo(p_url text, p_public boole
 returns text
 language plpgsql
 security definer
-set search_path = public, storage
+set search_path = public
 as $$
-declare
-  v_path text;
-  v_from text;
-  v_to text;
-  v_public_now boolean;
 begin
-  if auth.uid() is null or coalesce(p_url, '') = '' then
-    return p_url;
-  end if;
-  v_path := (regexp_match(p_url, '/(?:salon-media|salon-private)/([^?]+)'))[1];
-  if v_path is null or split_part(v_path, '/', 1) <> auth.uid()::text then
-    raise exception 'Arquivo fora da conta.';
-  end if;
-  v_public_now := position('/salon-media/' in p_url) > 0 and position('/salon-private/' in p_url) = 0;
-  if p_public = v_public_now then
-    return p_url;
-  end if;
-  v_from := case when p_public then 'salon-private' else 'salon-media' end;
-  v_to := case when p_public then 'salon-media' else 'salon-private' end;
-  update storage.objects
-  set bucket_id = v_to
-  where bucket_id = v_from
-    and name = v_path;
-  if not found and not exists (
-    select 1 from storage.objects where bucket_id = v_to and name = v_path
-  ) then
-    raise exception 'Arquivo não encontrado.';
-  end if;
-  return replace(p_url, '/' || v_from || '/', '/' || v_to || '/');
+  raise exception 'A foto da vitrine é copiada pela API do armazenamento.';
 end;
 $$;
 
@@ -694,93 +676,16 @@ create or replace function public.separate_private_media()
 returns void
 language plpgsql
 security definer
-set search_path = public, storage
+set search_path = public
 as $$
 begin
-  update storage.objects
-  set bucket_id = 'salon-private'
-  where bucket_id = 'salon-media'
-    and coalesce((storage.foldername(name))[2], '') in ('clients', 'internal');
-
-  update storage.objects o
-  set bucket_id = 'salon-private'
-  where o.bucket_id = 'salon-media'
-    and coalesce((storage.foldername(o.name))[2], '') = 'before-after'
-    and not exists (
-      select 1
-      from public.before_after_cases b
-      where b.show_public is true
-        and (
-          position(o.name in coalesce(b.before_photo_url, '')) > 0
-          or position(o.name in coalesce(b.after_photo_url, '')) > 0
-        )
-    );
-
-  update storage.objects o
-  set bucket_id = 'salon-private'
-  where o.bucket_id = 'salon-media'
-    and coalesce((storage.foldername(o.name))[2], '') = 'products'
-    and not exists (
-      select 1
-      from public.products p
-      where p.show_public is true
-        and position(o.name in coalesce(p.photo_url, '')) > 0
-    );
-
-  update public.clients c
-  set photo_url = replace(c.photo_url, '/salon-media/', '/salon-private/')
-  where exists (
-    select 1 from storage.objects o
-    where o.bucket_id = 'salon-private'
-      and position(o.name in coalesce(c.photo_url, '')) > 0
-  );
-
-  update public.before_after_cases b
-  set
-    before_photo_url = case
-      when exists (
-        select 1 from storage.objects o
-        where o.bucket_id = 'salon-private' and position(o.name in coalesce(b.before_photo_url, '')) > 0
-      ) then replace(b.before_photo_url, '/salon-media/', '/salon-private/')
-      else b.before_photo_url
-    end,
-    after_photo_url = case
-      when exists (
-        select 1 from storage.objects o
-        where o.bucket_id = 'salon-private' and position(o.name in coalesce(b.after_photo_url, '')) > 0
-      ) then replace(b.after_photo_url, '/salon-media/', '/salon-private/')
-      else b.after_photo_url
-    end
-  where exists (
-    select 1 from storage.objects o
-    where o.bucket_id = 'salon-private'
-      and (
-        position(o.name in coalesce(b.before_photo_url, '')) > 0
-        or position(o.name in coalesce(b.after_photo_url, '')) > 0
-      )
-  );
-
-  update public.products p
-  set photo_url = replace(p.photo_url, '/salon-media/', '/salon-private/')
-  where exists (
-    select 1 from storage.objects o
-    where o.bucket_id = 'salon-private'
-      and position(o.name in coalesce(p.photo_url, '')) > 0
-  );
-
-  update public.team_gallery g
-  set image_url = replace(g.image_url, '/salon-media/', '/salon-private/')
-  where exists (
-    select 1 from storage.objects o
-    where o.bucket_id = 'salon-private'
-      and position(o.name in coalesce(g.image_url, '')) > 0
-  );
+  -- Os arquivos físicos mudam pela API oficial do Storage.
+  -- Trocar só bucket_id deixaria o registro apontando para bytes que continuam no bucket antigo.
+  return;
 end;
 $$;
 
 revoke all on function public.separate_private_media() from public, anon, authenticated;
-
-select public.separate_private_media();
 
 alter table storage.objects enable row level security;
 

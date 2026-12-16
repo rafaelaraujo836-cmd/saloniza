@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { asaasConfig } from "@/lib/asaas"
 import { applyAsaasNotice } from "@/lib/asaas-billing"
 import { createClient } from "@supabase/supabase-js"
+import { PREVIEW_PRODUCTION_DATABASE_MESSAGE, previewPointsAtProduction } from "@/lib/preview-database"
 import { getSupabaseEnv } from "@/lib/supabase/env"
 
 export const dynamic = "force-dynamic"
@@ -20,6 +21,9 @@ export async function POST(request: Request) {
   const sent = request.headers.get("asaas-access-token") || ""
   if (!env || !webhookToken || !sent || !sameSecret(sent, webhookToken)) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 })
+  }
+  if (previewPointsAtProduction(process.env)) {
+    return NextResponse.json({ error: PREVIEW_PRODUCTION_DATABASE_MESSAGE }, { status: 409 })
   }
 
   let body: unknown

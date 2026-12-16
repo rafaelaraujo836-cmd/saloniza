@@ -8,6 +8,7 @@ import { DateInput } from "@/components/salon/date-input"
 import { PersonPhoto } from "@/components/salon/person-photo"
 import { PlanLocked } from "@/components/salon/plan-locked"
 import { useSalon } from "@/components/salon/salon-provider"
+import { stageSupabasePhoto } from "@/lib/stage-photo"
 import { createClient } from "@/lib/supabase/client"
 import { supabaseErrorMessage } from "@/lib/supabase/errors"
 import { planLabel } from "@/lib/plan-access"
@@ -100,22 +101,33 @@ export function GallerySection() {
                       event.stopPropagation()
                       const supabase = createClient()
                       const next = !item.show_public
-                      const before = await supabase.rpc("publish_owned_photo", { p_url: item.before_photo_url, p_public: next })
-                      const after = await supabase.rpc("publish_owned_photo", { p_url: item.after_photo_url, p_public: next })
-                      if (before.error || after.error) {
-                        toast.error(supabaseErrorMessage(before.error || after.error))
+                      let before: Awaited<ReturnType<typeof stageSupabasePhoto>> | null = null
+                      let after: Awaited<ReturnType<typeof stageSupabasePhoto>> | null = null
+                      try {
+                        before = await stageSupabasePhoto(supabase, item.before_photo_url, next)
+                        after = await stageSupabasePhoto(supabase, item.after_photo_url, next)
+                        const { error } = await supabase.from("before_after_cases").update({
+                          show_public: next,
+                          before_photo_url: before.nextUrl,
+                          after_photo_url: after.nextUrl,
+                        }).eq("id", item.id)
+                        if (error) {
+                          await before.rollback()
+                          await after.rollback()
+                          toast.error(supabaseErrorMessage(error))
+                          return
+                        }
+                      } catch (error) {
+                        await before?.rollback()
+                        await after?.rollback()
+                        toast.error(error instanceof Error ? error.message : "Não foi possível mudar a vitrine.")
                         return
                       }
-                      const { error } = await supabase.from("before_after_cases").update({
-                        show_public: next,
-                        before_photo_url: typeof before.data === "string" ? before.data : item.before_photo_url,
-                        after_photo_url: typeof after.data === "string" ? after.data : item.after_photo_url,
-                      }).eq("id", item.id)
-                      if (error) toast.error(supabaseErrorMessage(error))
-                      else {
-                        toast.success(item.show_public ? "Foto retirada da vitrine" : "Foto publicada na vitrine")
-                        await reload()
-                      }
+                      if (!before || !after) return
+                      await before.commit()
+                      await after.commit()
+                      toast.success(item.show_public ? "Foto retirada da vitrine" : "Foto publicada na vitrine")
+                      await reload()
                     }}
                   >
                     {item.show_public ? "Na vitrine" : "Publicar na vitrine"}

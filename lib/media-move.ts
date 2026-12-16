@@ -1,0 +1,48 @@
+export type MediaStorage = {
+  copy: (fromBucket: string, path: string, toBucket: string) => Promise<void>
+  remove: (bucket: string, path: string) => Promise<void>
+  canRead: (bucket: string, path: string, isPublic: boolean) => Promise<boolean>
+}
+
+export type StagedPhoto = {
+  nextUrl: string
+  commit: () => Promise<void>
+  rollback: () => Promise<void>
+}
+
+const emptyStage = (url: string): StagedPhoto => ({
+  nextUrl: url,
+  commit: async () => {},
+  rollback: async () => {},
+})
+
+export function mediaRef(url: string) {
+  const match = url.match(/\/(salon-media|salon-private)\/([^?]+)/)
+  if (!match) return null
+  return { bucket: match[1], path: decodeURIComponent(match[2]) }
+}
+
+export async function stageOwnedPhoto(storage: MediaStorage, url: string, makePublic: boolean): Promise<StagedPhoto> {
+  const current = mediaRef(url)
+  if (!current) return emptyStage(url)
+  const target = makePublic ? "salon-media" : "salon-private"
+  if (current.bucket === target) return emptyStage(url)
+
+  await storage.copy(current.bucket, current.path, target)
+  const readable = await storage.canRead(target, current.path, makePublic)
+  if (!readable) {
+    await storage.remove(target, current.path).catch(() => undefined)
+    throw new Error("A imagem não ficou acessível no novo lugar. A original foi mantida.")
+  }
+
+  const nextUrl = url.replace(`/${current.bucket}/`, `/${target}/`)
+  return {
+    nextUrl,
+    commit: async () => {
+      await storage.remove(current.bucket, current.path).catch(() => undefined)
+    },
+    rollback: async () => {
+      await storage.remove(target, current.path).catch(() => undefined)
+    },
+  }
+}

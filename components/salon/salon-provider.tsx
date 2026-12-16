@@ -8,6 +8,7 @@ import { commissionShare } from "@/lib/commission"
 import { planAccessFromFeatures, planLabel, parseCatalog, type AccountBlock, type CatalogPlan, type PlatformSupport } from "@/lib/plan-access"
 import type { SubscriptionPlanId } from "@/lib/subscription-plans"
 import { attendedEmployeeId } from "@/lib/service-staff"
+import { stageSupabasePhoto } from "@/lib/stage-photo"
 import { createClient } from "@/lib/supabase/client"
 import { rememberLocalAppointment } from "@/lib/local-appointment"
 import { supabaseErrorMessage } from "@/lib/supabase/errors"
@@ -277,13 +278,24 @@ async function uploadPhoto(supabase: SupabaseClient, userId: string, folder: str
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
-async function alignOwnedPhoto(supabase: SupabaseClient, url: string | null, visible: boolean) {
-  if (!url || !/\/salon-(media|private)\//.test(url)) return url
-  const isPublic = url.includes("/salon-media/") && !url.includes("/salon-private/")
-  if (isPublic === visible) return url
-  const moved = await supabase.rpc("publish_owned_photo", { p_url: url, p_public: visible })
-  if (moved.error) throw new Error(supabaseErrorMessage(moved.error))
-  return typeof moved.data === "string" ? moved.data : url
+async function saveWithPhoto(
+  supabase: SupabaseClient,
+  url: string | null,
+  visible: boolean,
+  save: (photoUrl: string | null) => Promise<void>,
+) {
+  if (!url) {
+    await save(null)
+    return
+  }
+  const staged = await stageSupabasePhoto(supabase, url, visible)
+  try {
+    await save(staged.nextUrl)
+  } catch (error) {
+    await staged.rollback()
+    throw error
+  }
+  await staged.commit()
 }
 
 function SetupScreen() {
@@ -1117,39 +1129,40 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
         }
         const { supabase: client, user: current } = await requireClient()
         const uploaded = photo ? await uploadPhoto(client, current.id, "products", photo) : null
-        const photo_url = await alignOwnedPhoto(client, uploaded, input.show_public)
         const quantity = Math.max(0, Math.floor(input.quantity))
-        const { data, error: saveError } = await client
-          .from("products")
-          .insert({
-            owner_id: current.id,
-            name: input.name.trim(),
-            description: input.description.trim(),
-            quantity,
-            cost_price: input.cost_price,
-            sale_price: input.sale_price,
-            count_cost: input.count_cost,
-            count_revenue: input.count_revenue,
-            count_profit: input.count_profit,
-            show_public: input.show_public,
-            photo_url,
-          })
-          .select("id")
-          .single()
-        if (saveError) throw new Error(supabaseErrorMessage(saveError))
-        if (quantity > 0) {
-          const { error: entryError } = await client.from("product_stock_entries").insert({
-            owner_id: current.id,
-            product_id: data.id,
-            quantity,
-            unit_cost: input.cost_price,
-            entered_at: input.entered_at,
-          })
-          if (entryError) {
-            await client.from("products").delete().eq("id", data.id)
-            throw new Error(supabaseErrorMessage(entryError))
+        await saveWithPhoto(client, uploaded, input.show_public, async (photo_url) => {
+          const { data, error: saveError } = await client
+            .from("products")
+            .insert({
+              owner_id: current.id,
+              name: input.name.trim(),
+              description: input.description.trim(),
+              quantity,
+              cost_price: input.cost_price,
+              sale_price: input.sale_price,
+              count_cost: input.count_cost,
+              count_revenue: input.count_revenue,
+              count_profit: input.count_profit,
+              show_public: input.show_public,
+              photo_url,
+            })
+            .select("id")
+            .single()
+          if (saveError) throw new Error(supabaseErrorMessage(saveError))
+          if (quantity > 0) {
+            const { error: entryError } = await client.from("product_stock_entries").insert({
+              owner_id: current.id,
+              product_id: data.id,
+              quantity,
+              unit_cost: input.cost_price,
+              entered_at: input.entered_at,
+            })
+            if (entryError) {
+              await client.from("products").delete().eq("id", data.id)
+              throw new Error(supabaseErrorMessage(entryError))
+            }
           }
-        }
+        })
         await refresh()
       },
       async updateProduct(id, input, photo) {
@@ -1158,23 +1171,24 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
         if (!currentProduct) throw new Error("Produto não encontrado.")
         const quantity = Math.max(0, Math.floor(input.quantity))
         const uploaded = photo ? await uploadPhoto(client, current.id, "products", photo) : currentProduct.photo_url
-        const photo_url = await alignOwnedPhoto(client, uploaded, input.show_public)
-        const { error: saveError } = await client
-          .from("products")
-          .update({
-            name: input.name.trim(),
-            description: input.description.trim(),
-            quantity,
-            cost_price: input.cost_price,
-            sale_price: input.sale_price,
-            count_cost: input.count_cost,
-            count_revenue: input.count_revenue,
-            count_profit: input.count_profit,
-            show_public: input.show_public,
-            photo_url,
-          })
-          .eq("id", id)
-        if (saveError) throw new Error(supabaseErrorMessage(saveError))
+        await saveWithPhoto(client, uploaded, input.show_public, async (photo_url) => {
+          const { error: saveError } = await client
+            .from("products")
+            .update({
+              name: input.name.trim(),
+              description: input.description.trim(),
+              quantity,
+              cost_price: input.cost_price,
+              sale_price: input.sale_price,
+              count_cost: input.count_cost,
+              count_revenue: input.count_revenue,
+              count_profit: input.count_profit,
+              show_public: input.show_public,
+              photo_url,
+            })
+            .eq("id", id)
+          if (saveError) throw new Error(supabaseErrorMessage(saveError))
+        })
         const added = quantity - currentProduct.quantity
         if (added > 0) {
           const { error: entryError } = await client.from("product_stock_entries").insert({

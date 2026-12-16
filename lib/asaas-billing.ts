@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { asaasConfig, asaasReadyMessage, asaasRequest, isPaidStatus, paymentRows, type AsaasPayment } from "@/lib/asaas"
 import { classifyBillingNotice, type BillingNoticeKind } from "@/lib/billing-guard"
+import { PREVIEW_PRODUCTION_DATABASE_MESSAGE, previewPointsAtProduction } from "@/lib/preview-database"
 import { SUBSCRIPTION_PLANS, type SubscriptionPlanId } from "@/lib/subscription-plans"
 
 type BillingSalon = {
@@ -157,7 +158,12 @@ async function ensureCustomer(salon: BillingSalon, email: string, reference: str
   return created.id
 }
 
+function assertPaymentDatabase() {
+  if (previewPointsAtProduction(process.env)) throw new Error(PREVIEW_PRODUCTION_DATABASE_MESSAGE)
+}
+
 export async function createSubscriptionCheckout(supabase: SupabaseClient, plan: string): Promise<CheckoutResult> {
+  assertPaymentDatabase()
   const missing = asaasReadyMessage()
   if (missing) throw new Error(missing)
   if (!PLANS.has(plan as SubscriptionPlanId)) throw new Error("Plano inválido.")
@@ -259,6 +265,7 @@ async function removeRemoteSubscription(id: string) {
 }
 
 export async function cancelOwnSubscription(supabase: SupabaseClient) {
+  assertPaymentDatabase()
   const { data: userData, error: userError } = await supabase.auth.getUser()
   if (userError || !userData.user) throw new Error("Sessão expirada. Entre novamente.")
   const { data: salonRow, error: salonError } = await supabase
@@ -283,6 +290,7 @@ export async function cancelOwnSubscription(supabase: SupabaseClient) {
 }
 
 export async function syncSubscriptionPayments(supabase: SupabaseClient) {
+  assertPaymentDatabase()
   const missing = asaasReadyMessage()
   if (missing) throw new Error(missing)
   const { data: userData, error: userError } = await supabase.auth.getUser()
@@ -303,6 +311,7 @@ export async function syncSubscriptionPayments(supabase: SupabaseClient) {
 }
 
 export async function applyAsaasNotice(supabase: SupabaseClient, body: unknown) {
+  assertPaymentDatabase()
   if (!body || typeof body !== "object") return
   const event = typeof (body as { event?: unknown }).event === "string" ? (body as { event: string }).event : ""
   const subscription = (body as { subscription?: unknown }).subscription
