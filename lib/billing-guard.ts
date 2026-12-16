@@ -5,9 +5,10 @@ const PAID_STATUS = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"])
 export function classifyBillingNotice(event: string, status: string): BillingNoticeKind {
   const name = event.toUpperCase()
   const state = status.toUpperCase()
-  if (name === "PAYMENT_PARTIALLY_REFUNDED") return "ignore"
+  if (name === "PAYMENT_PARTIALLY_REFUNDED" || name === "PAYMENT_REFUND_DENIED" || name === "PAYMENT_REFUND_IN_PROGRESS") return "ignore"
   if (name === "SUBSCRIPTION_DELETED" || name === "SUBSCRIPTION_INACTIVATED") return "cancelled"
-  if (name.includes("REFUND") || name.includes("CHARGEBACK") || state === "REFUNDED" || state.includes("CHARGEBACK")) return "reversed"
+  if (name === "PAYMENT_REFUNDED" || name === "PAYMENT_RECEIVED_IN_CASH_UNDONE" || name === "PAYMENT_DELETED") return "reversed"
+  if (name.includes("CHARGEBACK") || state === "REFUNDED" || state.includes("CHARGEBACK")) return "reversed"
   if (name === "PAYMENT_DELETED") return "reversed"
   if (name === "PAYMENT_OVERDUE" || state === "OVERDUE") return "overdue"
   if (PAID_STATUS.has(state)) return "paid"
