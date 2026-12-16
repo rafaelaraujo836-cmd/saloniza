@@ -1,5 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
+export { isAdminMfaChallenge, isAdminSessionToken } from "./admin-token"
+
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
 export function base32Encode(bytes: Buffer) {
@@ -109,10 +111,3 @@ export function hashRecoveryCode(code: string, rawKey: string) {
   return createHash("sha256").update(`${rawKey}:${normalized}`).digest("hex")
 }
 
-export function isAdminSessionToken(value: string) {
-  return /^[a-f0-9]{64}$/.test(value)
-}
-
-export function isAdminMfaChallenge(value: string) {
-  return /^mfa:[0-9a-f-]{36}$/i.test(value || "")
-}

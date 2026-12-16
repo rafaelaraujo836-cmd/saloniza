@@ -23,7 +23,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: check
         continue-on-error: true
         env:
@@ -33,7 +33,7 @@ jobs:
         run: node scripts/monitor/health.mjs
       - name: Abrir alerta de falha
         if: steps.check.outputs.state == 'down'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const label = "disponibilidade"
@@ -63,7 +63,7 @@ jobs:
             }
       - name: Avisar a recuperação
         if: steps.check.outputs.state == 'up'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const open = await github.rest.issues.listForRepo({

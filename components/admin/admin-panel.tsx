@@ -28,7 +28,7 @@ import {
 import { AdminEventsPage } from "@/components/admin/admin-events"
 import { AdminSecurity } from "@/components/admin/admin-security"
 import { adminCall, clearAdminToken, clearSavedAdminLogin, readAdminToken, readSavedAdminLogin, writeAdminToken, writeSavedAdminLogin } from "@/lib/admin"
-import { isAdminMfaChallenge, isAdminSessionToken } from "@/lib/security/totp"
+import { isAdminMfaChallenge, isAdminSessionToken } from "@/lib/security/admin-token"
 import { createClient } from "@/lib/supabase/client"
 import { getSupabaseEnv } from "@/lib/supabase/env"
 import { adminPageHref, parseAdminPage, type AdminPageId } from "@/lib/admin-page"
