@@ -1,0 +1,16 @@
+name: Disponibilidade
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+jobs:
+  ping:
+    if: vars.HEALTHCHECK_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar o endpoint público
+        run: curl --fail --silent --show-error --max-time 20 "$HEALTHCHECK_URL" | grep -q '"ok":true'
+        env:
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}

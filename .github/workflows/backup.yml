@@ -1,0 +1,10 @@
+name: Backup manual
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Este botão não copia dados de salões. Backup com dado pessoal precisa de destino e chave fora do GitHub, autorizados antes."
