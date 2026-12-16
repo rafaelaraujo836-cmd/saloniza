@@ -10,9 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { dashboardProductTotals } from "@/lib/products"
-import { mergeExpensesForRange } from "@/lib/recurring-expenses"
-import { formatBRL, formatShortDate, inRange, parseISODate, proratedSalary, resolveRange, toISODate } from "@/lib/format"
+import { financePeriod } from "@/lib/finance-period"
+import { formatBRL, formatShortDate, inRange, parseISODate, resolveRange, toISODate } from "@/lib/format"
 
 export function FinanceSection() {
   const {
@@ -46,30 +45,24 @@ export function FinanceSection() {
   const range = useMemo(() => resolveRange("month", "", ""), [])
   const query = search.trim().toLowerCase()
 
-  const month = useMemo(() => {
-    const paymentTotal = payments.filter((item) => inRange(item.paid_at, range.start, range.end)).reduce((total, item) => total + item.amount, 0)
-    const product = dashboardProductTotals(products, productSales, productStock, range.start, range.end)
-    const expenseRows = mergeExpensesForRange(expenses, recurringExpenses, range.start, range.end)
-    const incomeRows = mergeExpensesForRange(
-      incomes.map((item) => ({ ...item, spent_at: item.received_at })),
+  const month = useMemo(
+    () => financePeriod({
+      payments,
+      expenses,
+      recurringExpenses,
+      incomes,
       recurringIncomes,
-      range.start,
-      range.end,
-    )
-    const expenseTotal = expenseRows.reduce((total, item) => total + item.amount, 0)
-    const incomeTotal = incomeRows.reduce((total, item) => total + item.amount, 0)
-    const salary = proratedSalary(
-      employees.reduce((total, employee) => total + (employee.pay_type === "commission" ? 0 : employee.salary), 0),
-      range.days,
-    )
-    const commissionTotal = commissions
-      .filter((item) => inRange(String(item.earned_at).slice(0, 10), range.start, range.end))
-      .reduce((total, item) => total + item.amount, 0)
-    const revenue = paymentTotal + product.revenue + incomeTotal
-    const outgoing = expenseTotal + salary + product.cost + commissionTotal
-    const profit = paymentTotal + incomeTotal - expenseTotal - salary - commissionTotal + product.profitEffect
-    return { revenue, outgoing, profit }
-  }, [commissions, employees, expenses, incomes, payments, productSales, productStock, products, range, recurringExpenses, recurringIncomes])
+      employees,
+      commissions,
+      products,
+      productSales,
+      productStock,
+      start: range.start,
+      end: range.end,
+      days: range.days,
+    }),
+    [commissions, employees, expenses, incomes, payments, productSales, productStock, products, range, recurringExpenses, recurringIncomes],
+  )
 
   const visibleExpenses = expenses.filter((item) => !query || item.name.toLowerCase().includes(query))
   const visibleIncomes = incomes.filter((item) => !query || item.name.toLowerCase().includes(query))
@@ -110,18 +103,21 @@ export function FinanceSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">Finanças</h2>
+        <h2 className="text-lg font-semibold">Financeiro</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Serviços, produtos, salários e comissões do início entram aqui. Entradas, saídas e custos fixos desta página entram só nestes números e não voltam para o início.
+          Gestão financeira do estabelecimento. Os totais usam a mesma conta do início, da Inteligência e dos relatórios.
         </p>
       </div>
       <div className="flex items-start justify-between gap-3">
         <div className="grid flex-1 gap-4 sm:grid-cols-3">
-          <Summary title="Faturamento do mês" value={formatBRL(month.revenue)} />
+          <Summary title="Faturamento do mês" value={formatBRL(month.billing)} />
           <Summary title="Gastos do mês" value={formatBRL(month.outgoing)} />
-          <Summary title="Lucro do mês" value={formatBRL(month.profit)} negative={month.profit < 0} />
+          <Summary title="Resultado do mês" value={formatBRL(month.result)} negative={month.result < 0} />
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Faturamento: serviços recebidos, produtos que contam e outras entradas. Gastos: despesas variáveis {formatBRL(month.variableExpenses)}, fixas {formatBRL(month.fixedExpenses)}, salários, comissões e custo de produtos. Saldo de caixa {formatBRL(month.cashBalance)}. Não é lucro líquido.
+      </p>
       <div className="flex justify-end">
         <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setReportOpen(true)}>
           Relatório

@@ -42,9 +42,9 @@ export function WhatsAppSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">WhatsApp</h2>
+        <h2 className="text-lg font-semibold">WhatsApp e Lembretes</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          A mensagem de baixo abre no botão da agenda, sem API. O envio automático fica mais abaixo e usa o WhatsApp Business.
+          A mensagem de baixo abre no botão da agenda, sem API. Confirmação, lembrete de 24 horas, lembrete de 1 hora e o aviso na hora só saem sozinhos depois que o estabelecimento configura a própria API do WhatsApp Business. Não há chatbot.
         </p>
       </div>
 

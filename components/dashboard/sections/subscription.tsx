@@ -117,7 +117,7 @@ export function SubscriptionSection() {
         <p className="text-sm font-medium text-primary">Assinatura</p>
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">Planos para o seu salão</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Valores mensais. O plano ativo libera o que está na lista dele e bloqueia o resto. Pagar abre a fatura do Asaas, com Pix, boleto ou cartão. O plano só troca depois que o pagamento cai.
+          Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. Depois, os valores são mensais. O plano ativo libera o que está na lista dele. Pagar abre a fatura do Asaas, com Pix, boleto ou cartão. O plano só troca depois que o pagamento cai.
         </p>
       </header>
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Plus, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
+import { ClientSelect } from "@/components/salon/client-select"
 import { DateInput } from "@/components/salon/date-input"
 import { ListAvatar } from "@/components/salon/list-avatar"
 import { ScheduleMonthCalendar, type ViewMonth } from "@/components/salon/schedule-month-calendar"
@@ -501,20 +502,7 @@ function AppointmentDialog({
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="appointment-client">Cliente</Label>
-            <select
-              id="appointment-client"
-              value={clientId}
-              onChange={(event) => setClientId(event.target.value)}
-              className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-              required
-            >
-              <option value="">Selecione</option>
-              {clients.filter((client) => client.listed || client.id === clientId).map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
+            <ClientSelect id="appointment-client" clients={clients} value={clientId} onChange={setClientId} required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="appointment-service">Serviço do salão</Label>

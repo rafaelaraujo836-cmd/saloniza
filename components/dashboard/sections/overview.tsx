@@ -26,14 +26,14 @@ import {
   parseISODate,
   initials,
   percentDelta,
-  proratedSalary,
   resolveRange,
   toISODate,
   type PeriodKind,
 } from "@/lib/format"
 import { isPastStart, windowAround } from "@/lib/booking"
 import { attendedEmployeeId } from "@/lib/service-staff"
-import { dashboardProductTotals, saleTotal } from "@/lib/products"
+import { financePeriod } from "@/lib/finance-period"
+import { saleTotal } from "@/lib/products"
 import { cn } from "@/lib/utils"
 
 const periods: { id: PeriodKind; label: string }[] = [
@@ -42,10 +42,6 @@ const periods: { id: PeriodKind; label: string }[] = [
   { id: "month", label: "Mensal" },
   { id: "custom", label: "Personalizado" },
 ]
-
-function sumAmount<T extends { amount: number }>(rows: T[]) {
-  return rows.reduce((total, row) => total + row.amount, 0)
-}
 
 function SalonBanner() {
   const { salon, saveSalon } = useSalon()
@@ -228,6 +224,10 @@ export function OverviewSection() {
   const router = useRouter()
   const {
     payments,
+    expenses,
+    recurringExpenses,
+    incomes,
+    recurringIncomes,
     employees,
     clients,
     services,
@@ -271,31 +271,27 @@ export function OverviewSection() {
 
   const clientName = (clientId: string) => clients.find((client) => client.id === clientId)
 
+  const books = {
+    payments,
+    expenses,
+    recurringExpenses,
+    incomes,
+    recurringIncomes,
+    employees,
+    commissions,
+    products,
+    productSales,
+    productStock,
+  }
+  const current = financePeriod({ ...books, start: range.start, end: range.end, days: range.days })
+  const previous = financePeriod({ ...books, start: range.prevStart, end: range.prevEnd, days: range.prevDays })
   const currentPayments = payments.filter((payment) => inRange(payment.paid_at, range.start, range.end))
-  const previousPayments = payments.filter((payment) => inRange(payment.paid_at, range.prevStart, range.prevEnd))
-
-  const currentProducts = dashboardProductTotals(products, productSales, productStock, range.start, range.end)
-  const previousProducts = dashboardProductTotals(products, productSales, productStock, range.prevStart, range.prevEnd)
-  const revenue = sumAmount(currentPayments) + currentProducts.revenue
-  const previousRevenue = sumAmount(previousPayments) + previousProducts.revenue
-  const salary = proratedSalary(
-    employees.reduce((total, employee) => total + (employee.pay_type === "commission" ? 0 : employee.salary), 0),
-    range.days
-  )
-  const previousSalary = proratedSalary(
-    employees.reduce((total, employee) => total + (employee.pay_type === "commission" ? 0 : employee.salary), 0),
-    range.prevDays
-  )
-  const commissionTotal = commissions
-    .filter((item) => inRange(String(item.earned_at).slice(0, 10), range.start, range.end))
-    .reduce((total, item) => total + item.amount, 0)
-  const previousCommissionTotal = commissions
-    .filter((item) => inRange(String(item.earned_at).slice(0, 10), range.prevStart, range.prevEnd))
-    .reduce((total, item) => total + item.amount, 0)
-  const outgoing = salary + currentProducts.cost + commissionTotal
-  const previousOutgoing = previousSalary + previousProducts.cost + previousCommissionTotal
-  const profit = sumAmount(currentPayments) - salary - commissionTotal + currentProducts.profitEffect
-  const previousProfit = sumAmount(previousPayments) - previousSalary - previousCommissionTotal + previousProducts.profitEffect
+  const revenue = current.billing
+  const previousRevenue = previous.billing
+  const outgoing = current.outgoing
+  const previousOutgoing = previous.outgoing
+  const profit = current.result
+  const previousProfit = previous.result
 
   const revenueDelta = percentDelta(revenue, previousRevenue)
   const outgoingDelta = percentDelta(outgoing, previousOutgoing)
@@ -357,17 +353,15 @@ export function OverviewSection() {
     const end = new Date(`${range.end}T12:00:00`)
     return eachDayOfInterval({ start, end }).map((day) => {
       const iso = toISODate(day)
-      const productDay = dashboardProductTotals(products, productSales, productStock, iso, iso)
+      const dayBooks = financePeriod({ ...books, start: iso, end: iso, days: 1 })
       return {
         label: format(day, range.days > 14 ? "dd/MM" : "EEE", { locale: ptBR }),
         iso,
-        faturamento: sumAmount(payments.filter((payment) => payment.paid_at === iso)) + productDay.revenue,
-        gastos:
-          productDay.cost +
-          commissions.filter((item) => String(item.earned_at).slice(0, 10) === iso).reduce((total, item) => total + item.amount, 0),
+        faturamento: dayBooks.billing,
+        gastos: dayBooks.outgoing,
       }
     })
-  }, [commissions, payments, productSales, productStock, products, range.days, range.end, range.start])
+  }, [books, range.days, range.end, range.start])
   const chartWindow = useMemo(() => windowAround(chartData, chartDay), [chartData, chartDay])
   const visibleChart = chartWindow.rows
 
@@ -536,7 +530,7 @@ export function OverviewSection() {
         <MetricCard title="Faturamento" value={formatBRL(revenue)} change={revenueDelta.label} changeType={revenueDelta.type} icon={ArrowUpRight} delay={0} />
         <MetricCard title="Saídas" value={formatBRL(outgoing)} change={outgoingDelta.label} changeType={outgoingType} icon={ArrowDownRight} delay={1} />
         <MetricCard
-          title="Lucro"
+          title="Resultado"
           value={formatBRL(profit)}
           change={profitDelta.label}
           changeType={profitDelta.type}
@@ -545,18 +539,16 @@ export function OverviewSection() {
           valueClassName={profit < 0 ? "text-destructive" : undefined}
         />
       </div>
-      {Math.abs(profit - (revenue - outgoing)) > 0.009 ? (
-        <p className="text-sm text-muted-foreground">
-          O lucro não acompanha faturamento menos saídas neste período porque algum produto está sem a opção de lucro marcada.
-        </p>
-      ) : null}
+      <p className="text-xs text-muted-foreground">
+        Mesma conta do Financeiro neste período. O resultado inclui despesas, salários, comissões e produtos. Não é lucro líquido: imposto só entra se estiver lançado. Saldo de caixa: {formatBRL(current.cashBalance)}. Cancelamento sem estorno lançado continua no recebido.
+      </p>
 
       <div className="grid items-stretch gap-4 md:grid-cols-2">
         <div className="flex h-full min-h-[460px] flex-col bg-card border border-border rounded-xl p-5">
           <div className="mb-4 space-y-3">
             <div>
               <h3 className="text-base font-semibold text-foreground">Movimento do período</h3>
-              <p className="text-sm text-muted-foreground mt-0.5">Serviços, produtos e comissões. Entradas e saídas de Finanças ficam fora daqui.</p>
+              <p className="text-sm text-muted-foreground mt-0.5">Serviços, produtos, outras entradas e os gastos lançados no Financeiro.</p>
             </div>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="space-y-1">
@@ -647,18 +639,19 @@ export function OverviewSection() {
 
         <DonutChart
           title="Faturamento do período"
-          subtitle="Serviços e produtos que já entraram"
+          subtitle="Serviços, produtos e outras entradas já recebidos"
           slices={[
-            { name: "Serviços", value: sumAmount(currentPayments), color: "var(--chart-1)" },
-            { name: "Produtos", value: currentProducts.revenue, color: "var(--chart-3)" },
+            { name: "Serviços", value: current.receivedServices, color: "var(--chart-1)" },
+            { name: "Produtos", value: current.receivedProducts, color: "var(--chart-3)" },
+            { name: "Outras entradas", value: current.otherIncome, color: "var(--chart-2)" },
           ]}
         />
       </div>
 
       <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
         <div>
-          <p className="text-sm font-semibold text-foreground">Finanças</p>
-          <p className="text-xs text-muted-foreground">Entradas, saídas e custos fixos ficam na página Finanças. Não alteram estes números.</p>
+          <p className="text-sm font-semibold text-foreground">Financeiro</p>
+          <p className="text-xs text-muted-foreground">Lançamentos do estabelecimento. Os totais daqui usam a mesma conta.</p>
         </div>
         <Button size="sm" onClick={openFinance}>
           <Plus className="w-4 h-4" />

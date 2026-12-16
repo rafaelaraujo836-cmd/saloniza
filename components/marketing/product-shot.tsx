@@ -2,7 +2,7 @@ import { CalendarDays, LayoutDashboard, Scissors, Users, Wallet } from "lucide-r
 
 const menu = [
   { label: "Início", icon: LayoutDashboard, active: true },
-  { label: "Finanças", icon: Wallet, active: false },
+  { label: "Financeiro", icon: Wallet, active: false },
   { label: "Agenda", icon: CalendarDays, active: false },
   { label: "Serviços", icon: Scissors, active: false },
   { label: "Clientes", icon: Users, active: false },

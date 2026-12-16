@@ -80,7 +80,7 @@ export function ScheduleMonthCalendar({
   )
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+    <div className="w-full space-y-3 rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 gap-y-3">
         <Button
           type="button"
@@ -131,7 +131,7 @@ export function ScheduleMonthCalendar({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-7 gap-1">
         {days.map((date) => {
           const iso = toISODate(date)
           const inMonth = isSameMonth(date, monthStart)
@@ -151,7 +151,7 @@ export function ScheduleMonthCalendar({
                   : undefined
               }
               className={cn(
-                "relative flex min-h-14 flex-col items-center justify-center rounded-xl text-sm transition-colors sm:min-h-16",
+                "relative flex h-9 items-center justify-center rounded-lg text-sm transition-colors sm:h-10",
                 !inMonth && "pointer-events-none text-muted-foreground/25",
                 inMonth && !selected && "bg-background hover:bg-secondary",
                 today && !selected && "ring-1 ring-primary/50",
@@ -163,15 +163,11 @@ export function ScheduleMonthCalendar({
               {count > 0 && inMonth ? (
                 <span
                   className={cn(
-                    "mt-1 min-w-[1.15rem] rounded-full px-1.5 text-[0.65rem] leading-tight",
-                    selected ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/15 text-primary",
+                    "absolute bottom-1 h-1.5 w-1.5 rounded-full",
+                    selected ? "bg-primary-foreground" : "bg-primary",
                   )}
-                >
-                  {count}
-                </span>
-              ) : (
-                <span className="mt-1 h-4" />
-              )}
+                />
+              ) : null}
             </button>
           )
         })}

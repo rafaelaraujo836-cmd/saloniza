@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { ClientSelect } from "@/components/salon/client-select"
 import { useSalon } from "@/components/salon/salon-provider"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
@@ -192,10 +193,7 @@ export function PlansSection() {
         <form onSubmit={assign} className="grid gap-3 rounded-xl border border-border bg-card p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div className="space-y-2">
             <Label htmlFor="plan-client">Cliente</Label>
-            <select id="plan-client" value={clientId} onChange={(event) => setClientId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-              <option value="">Escolha</option>
-              {clients.filter((client) => client.listed).map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
-            </select>
+            <ClientSelect id="plan-client" clients={clients} value={clientId} onChange={setClientId} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="plan-pick">Plano</Label>

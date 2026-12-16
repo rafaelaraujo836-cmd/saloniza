@@ -190,6 +190,9 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         <h1 className="text-xl font-semibold text-foreground">
           {mode === "recover" ? "Recuperar senha" : mode === "login" ? "Entrar" : "Criar conta"}
         </h1>
+        {mode === "signup" ? (
+          <p className="text-sm text-muted-foreground">Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento.</p>
+        ) : null}
         {fromReferral && mode === "signup" ? (
           <p className="text-sm text-muted-foreground">Você está criando a conta por um link de indicação.</p>
         ) : null}

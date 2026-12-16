@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { CharacterFace, CHARACTER_IDS } from "@/lib/characters"
 import { sectionHref } from "@/lib/sections"
 import { createClient } from "@/lib/supabase/client"
 import { supabaseErrorMessage } from "@/lib/supabase/errors"
@@ -13,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { financePeriod } from "@/lib/finance-period"
 import { formatBRL, formatShortDate } from "@/lib/format"
 import type { Section } from "@/lib/types"
 
@@ -42,11 +42,10 @@ function addDays(iso: string, days: number) {
 
 const shortcuts: { id: Section; label: string }[] = [
   { id: "schedule", label: "Agenda" },
-  { id: "finance", label: "Finanças" },
+  { id: "finance", label: "Financeiro" },
   { id: "operations", label: "Gestão" },
   { id: "products", label: "Estoque" },
   { id: "tools", label: "Ferramentas" },
-  { id: "room", label: "Sala" },
 ]
 
 export function PortalShortcuts() {
@@ -168,7 +167,7 @@ export function PresenceSection() {
 }
 
 export function IntelligenceSection() {
-  const { appointments, payments, commissions, clients, employees } = useSalon()
+  const { appointments, payments, commissions, clients, employees, expenses, recurringExpenses, incomes, recurringIncomes, products, productSales, productStock } = useSalon()
   const [days, setDays] = useState(30)
   const [inactiveDays, setInactiveDays] = useState(30)
   const today = saoPauloDay()
@@ -178,6 +177,21 @@ export function IntelligenceSection() {
   const paid = payments.filter((item) => item.paid_at >= start && item.paid_at <= today)
   const periodCommissions = commissions.filter((item) => item.earned_at >= start && item.earned_at <= today)
   const ticket = paid.length ? paid.reduce((sum, item) => sum + item.amount, 0) / paid.length : 0
+  const period = financePeriod({
+    payments,
+    expenses,
+    recurringExpenses,
+    incomes,
+    recurringIncomes,
+    employees,
+    commissions,
+    products,
+    productSales,
+    productStock,
+    start,
+    end: today,
+    days,
+  })
 
   const byEmployee = employees.map((employee) => ({
     name: employee.name,
@@ -229,10 +243,11 @@ export function IntelligenceSection() {
           </button>
         ))}
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <section className={card}><p className="text-sm text-muted-foreground">Atendimentos</p><p className="mt-1 text-2xl font-semibold">{inPeriod.length}</p></section>
-        <section className={card}><p className="text-sm text-muted-foreground">Ticket médio</p><p className="mt-1 text-2xl font-semibold">{formatBRL(ticket)}</p></section>
-        <section className={card}><p className="text-sm text-muted-foreground">Comissões no período</p><p className="mt-1 text-2xl font-semibold">{formatBRL(periodCommissions.reduce((sum, item) => sum + item.amount, 0))}</p></section>
+        <section className={card}><p className="text-sm text-muted-foreground">Ticket médio dos serviços recebidos</p><p className="mt-1 text-2xl font-semibold">{formatBRL(ticket)}</p></section>
+        <section className={card}><p className="text-sm text-muted-foreground">Comissões no período</p><p className="mt-1 text-2xl font-semibold">{formatBRL(period.commissions)}</p></section>
+        <section className={card}><p className="text-sm text-muted-foreground">Resultado do período</p><p className="mt-1 text-2xl font-semibold">{formatBRL(period.result)}</p><p className="mt-1 text-xs text-muted-foreground">Mesma conta do Financeiro. Saldo de caixa {formatBRL(period.cashBalance)}.</p></section>
       </div>
       <section className={card}>
         <h2 className="text-base font-semibold">Comissões por profissional</h2>
@@ -426,180 +441,22 @@ export function ToolsSection() {
   )
 }
 
-type RoomPerson = { actor: string; display_name: string; character_id: string; x: number; y: number }
-type RoomNote = { id: string; actor: string; author_name: string; body: string; recipient_actor: string | null; created_at: string }
-
-export function RoomSection() {
-  const { user, salon, employees, reload } = useSalon()
-  const [people, setPeople] = useState<RoomPerson[]>([])
-  const [notes, setNotes] = useState<RoomNote[]>([])
-  const [text, setText] = useState("")
-  const [recipient, setRecipient] = useState("")
-
-  async function load() {
-    const supabase = createClient()
-    const [presence, messages] = await Promise.all([
-      supabase.from("room_presence").select("actor, display_name, character_id, x, y"),
-      supabase.from("room_messages").select("id, actor, author_name, body, recipient_actor, created_at").order("created_at", { ascending: false }).limit(40),
-    ])
-    setPeople((presence.data || []) as RoomPerson[])
-    setNotes(((messages.data || []) as RoomNote[]).reverse())
-  }
-
-  useEffect(() => {
-    void load()
-    const timer = window.setInterval(() => void load(), 4000)
-    return () => window.clearInterval(timer)
-  }, [])
-
-  async function move(x: number, y: number) {
-    const supabase = createClient()
-    const { error } = await supabase.from("room_presence").upsert({
-      owner_id: user.id,
-      actor: "owner",
-      display_name: salon.name || "Dono",
-      character_id: salon.owner_character_id || "01",
-      x,
-      y,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "owner_id,actor" })
-    if (error) return toast.error(supabaseErrorMessage(error))
-    await load()
-  }
-
-  async function say(event: React.FormEvent) {
-    event.preventDefault()
-    const body = text.trim().slice(0, 280)
-    if (!body) return
-    const supabase = createClient()
-    const { error } = await supabase.from("room_messages").insert({
-      owner_id: user.id,
-      actor: "owner",
-      author_name: salon.name || "Dono",
-      body,
-      recipient_actor: recipient || null,
-    })
-    if (error) return toast.error(supabaseErrorMessage(error))
-    setText("")
-    await load()
-    await reload()
-  }
-
-  return (
-    <div className="space-y-6">
-      <section className={card}>
-        <h2 className="text-base font-semibold">Sala da equipe</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Clique num quadrado para se posicionar. A profissional entra pelo portal dela.</p>
-        <div className="mt-4 grid w-full max-w-md grid-cols-8 gap-1">
-          {Array.from({ length: 64 }, (_, index) => {
-            const x = index % 8
-            const y = Math.floor(index / 8)
-            const here = people.filter((person) => person.x === x && person.y === y)
-            return (
-              <button key={index} type="button" onClick={() => void move(x, y)} className="relative flex aspect-square items-center justify-center rounded-sm bg-secondary">
-                {here.map((person) => <CharacterFace key={person.actor} id={person.character_id} className="h-5 w-5" />)}
-              </button>
-            )
-          })}
-        </div>
-        <ul className="mt-3 space-y-1 text-sm">
-          {people.map((person) => <li key={person.actor}>{person.display_name}</li>)}
-        </ul>
-      </section>
-      <section className={card}>
-        <h2 className="text-base font-semibold">Conversa</h2>
-        <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto text-sm">
-          {notes.map((note) => (
-            <li key={note.id}>
-              <span className="font-medium">{note.author_name}</span>
-              {note.recipient_actor ? <span className="text-muted-foreground"> · direta</span> : null}
-              <span>: {note.body}</span>
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={say} className="mt-3 space-y-2">
-          <select value={recipient} onChange={(event) => setRecipient(event.target.value)} className={field}>
-            <option value="">Canal da equipe</option>
-            {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
-          </select>
-          <div className="flex gap-2">
-            <Input value={text} maxLength={280} onChange={(event) => setText(event.target.value)} placeholder="Mensagem" />
-            <Button type="submit">Enviar</Button>
-          </div>
-        </form>
-      </section>
-    </div>
-  )
-}
-
-export function ProfileSection() {
-  const { user, salon, reload } = useSalon()
-  const [character, setCharacter] = useState(salon.owner_character_id || "01")
-  const [pending, setPending] = useState(false)
-
-  async function save(event: React.FormEvent) {
-    event.preventDefault()
-    setPending(true)
-    const supabase = createClient()
-    const { error } = await supabase.from("salons").update({ owner_character_id: character }).eq("id", salon.id)
-    setPending(false)
-    if (error) return toast.error(supabaseErrorMessage(error))
-    toast.success("Perfil salvo")
-    await reload()
-  }
-
-  return (
-    <form onSubmit={save} className={`${card} max-w-xl space-y-4`}>
-      <h2 className="text-base font-semibold">Seu perfil</h2>
-      <p className="text-sm text-muted-foreground">{user.email}</p>
-      <p className="text-sm text-muted-foreground">O nome, o endereço e as fotos do salão continuam em Configurações.</p>
-      <div>
-        <p className="text-sm font-medium">Personagem da sala</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {CHARACTER_IDS.map((id) => (
-            <button key={id} type="button" onClick={() => setCharacter(id)} className={`rounded-lg border p-1 ${character === id ? "border-primary" : "border-border"}`}>
-              <CharacterFace id={id} className="h-10 w-10" />
-            </button>
-          ))}
-        </div>
-      </div>
-      <Button type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar personagem"}</Button>
-    </form>
-  )
-}
-
-const DEFAULT_CONFIRM = "Olá, {NOME_DO_CLIENTE}! Seu horário foi confirmado em {NOME_DO_ESTABELECIMENTO}.\n\nServiço: {SERVICO}\nData: {DATA}\nHora: {HORA}\nEndereço: {ENDERECO}"
-const DEFAULT_1H = "Olá, {NOME_DO_CLIENTE}! Lembrete: seu horário em {NOME_DO_ESTABELECIMENTO} é daqui a 1 hora.\n\nServiço: {SERVICO}\nData: Hoje\nHora: {HORA}\nEndereço: {ENDERECO}"
-const DEFAULT_24 = "Olá, {NOME_DO_CLIENTE}! Amanhã você tem horário em {NOME_DO_ESTABELECIMENTO}.\n\nServiço: {SERVICO}\nData: {DATA}\nHora: {HORA}\nEndereço: {ENDERECO}"
-const DEFAULT_AT = "Olá, {NOME_DO_CLIENTE}! Chegou o horário do seu agendamento em {NOME_DO_ESTABELECIMENTO}.\n\nServiço: {SERVICO}\nEndereço: {ENDERECO}"
-
 export function SalonExtras() {
   const { salon, reload } = useSalon()
   const [address, setAddress] = useState(salon.address || "")
   const [highlights, setHighlights] = useState(salon.showcase_highlights || "")
   const [slug, setSlug] = useState(salon.booking_slug || "")
   const [rule, setRule] = useState(salon.completion_rule || "payment")
-  const [confirm, setConfirm] = useState(salon.notice_confirm || DEFAULT_CONFIRM)
-  const [oneHour, setOneHour] = useState(salon.notice_reminder_1h || DEFAULT_1H)
-  const [dayBefore, setDayBefore] = useState(salon.notice_reminder_24h || DEFAULT_24)
-  const [atTime, setAtTime] = useState(salon.notice_at_time || DEFAULT_AT)
-  const [template24, setTemplate24] = useState(salon.whatsapp_reminder_24h_template || "")
-  const [templateAt, setTemplateAt] = useState(salon.whatsapp_at_time_template || "")
   const [linkKind, setLinkKind] = useState<"r" | "f">("r")
   const [linkCode, setLinkCode] = useState("")
   const [linkTarget, setLinkTarget] = useState("/")
   const [links, setLinks] = useState<{ id: string; kind: string; code: string; target: string; hits: number }[]>([])
-  const [failures, setFailures] = useState<{ id: string; kind: string; error: string | null; created_at: string }[]>([])
   const [pending, setPending] = useState(false)
 
   async function loadLinks() {
     const supabase = createClient()
-    const [linkRes, failRes] = await Promise.all([
-      supabase.from("marketing_links").select("id, kind, code, target, hits").order("created_at", { ascending: false }),
-      supabase.from("whatsapp_messages").select("id, kind, error, created_at").not("error", "is", null).order("created_at", { ascending: false }).limit(8),
-    ])
+    const linkRes = await supabase.from("marketing_links").select("id, kind, code, target, hits").order("created_at", { ascending: false })
     setLinks(linkRes.data || [])
-    setFailures((failRes.data || []) as { id: string; kind: string; error: string | null; created_at: string }[])
   }
 
   useEffect(() => { void loadLinks() }, [])
@@ -618,12 +475,6 @@ export function SalonExtras() {
       showcase_highlights: highlights.trim(),
       ...(nextSlug ? { booking_slug: nextSlug } : {}),
       completion_rule: rule,
-      notice_confirm: confirm.trim() || null,
-      notice_reminder_1h: oneHour.trim() || null,
-      notice_reminder_24h: dayBefore.trim() || null,
-      notice_at_time: atTime.trim() || null,
-      whatsapp_reminder_24h_template: template24.trim() || null,
-      whatsapp_at_time_template: templateAt.trim() || null,
     }).eq("id", salon.id)
     setPending(false)
     if (error) return toast.error(error.code === "23505" ? "Esse endereço público já está em uso." : supabaseErrorMessage(error))
@@ -653,10 +504,8 @@ export function SalonExtras() {
     <div className="space-y-6 lg:col-span-2">
       <form onSubmit={save} className={`${card} space-y-4`}>
         <div>
-          <h2 className="text-base font-semibold">Vitrine e mensagens</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            A confirmação e o lembrete de 1 hora continuam no cartão do WhatsApp Business. Os textos novos entram no lembrete de 24 horas e no aviso na hora.
-          </p>
+          <h2 className="text-base font-semibold">Vitrine</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Endereço, destaques e a regra de conclusão. As mensagens de WhatsApp ficam em WhatsApp e Lembretes.</p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="salon-address">Endereço</Label>
@@ -678,21 +527,6 @@ export function SalonExtras() {
             <option value="manual">Só quando alguém marca concluído na ficha</option>
           </select>
         </div>
-        <NoticeField label="Confirmação" value={confirm} onChange={setConfirm} />
-        <NoticeField label="Lembrete de 1 hora" value={oneHour} onChange={setOneHour} />
-        <NoticeField label="Lembrete de 24 horas" value={dayBefore} onChange={setDayBefore} />
-        <NoticeField label="Na hora do compromisso" value={atTime} onChange={setAtTime} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="tpl-24">Modelo Meta do lembrete de 24 horas</Label>
-            <Input id="tpl-24" value={template24} onChange={(event) => setTemplate24(event.target.value)} placeholder="Opcional" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tpl-at">Modelo Meta do aviso na hora</Label>
-            <Input id="tpl-at" value={templateAt} onChange={(event) => setTemplateAt(event.target.value)} placeholder="Opcional" />
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">Sem o nome do modelo aprovado na Meta, o texto sai como mensagem comum e pode ser recusado fora da janela de conversa. A falha fica registrada abaixo.</p>
         <Button type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar vitrine"}</Button>
       </form>
       <section className={card}>
@@ -712,23 +546,6 @@ export function SalonExtras() {
           ))}
         </ul>
       </section>
-      <section className={card}>
-        <h2 className="text-base font-semibold">Falhas de envio</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {failures.length === 0 ? <li className="text-muted-foreground">Nenhuma falha recente.</li> : failures.map((item) => (
-            <li key={item.id}>{item.kind}: {item.error}</li>
-          ))}
-        </ul>
-      </section>
-    </div>
-  )
-}
-
-function NoticeField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <Textarea value={value} onChange={(event) => onChange(event.target.value)} />
     </div>
   )
 }

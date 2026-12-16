@@ -75,27 +75,18 @@ const faqs = [
   { q: "Preciso entender de tecnologia para utilizar a Saloniza?", a: "Não. A conta é criada com e-mail e senha, ou com Google. O painel está em português, e a cliente agenda pelo link do estabelecimento." },
   { q: "A Saloniza serve para salões, barbearias e profissionais da estética?", a: "Sim. Ela organiza agenda, equipe, clientes, serviços e financeiro de estabelecimentos que atendem com horário marcado." },
   { q: "Meus clientes conseguem agendar pela internet?", a: "Sim. Cada estabelecimento tem um link exclusivo. A cliente escolhe o serviço, a profissional e um horário livre, e o horário entra na agenda." },
-  { q: "Como funciona a integração com o WhatsApp?", a: "Não é chatbot nem atendimento automático. No plano Business, o estabelecimento configura a própria API do WhatsApp Business, seguindo o guia dentro da Saloniza. Com o modelo aprovado, a confirmação sai quando alguém agenda. Se o modelo de lembrete estiver configurado, o lembrete sai 1 hora antes do horário." },
+  { q: "Como funciona a integração com o WhatsApp?", a: "Não é chatbot nem atendimento automático de conversas. No plano Business, o estabelecimento configura a própria API do WhatsApp Business. Com o modelo aprovado, a Saloniza envia a confirmação do agendamento e os lembretes de 24 horas e de 1 hora." },
   { q: "Qual a diferença entre os planos?", a: "O Starter inclui o financeiro, até 5 profissionais e até 250 clientes. O Profissional tira esses limites e inclui galeria e produtos. O Business acrescenta confirmações e lembretes pelo WhatsApp Business, exportação de relatórios, mais de um usuário na conta e suporte prioritário." },
-  { q: "Como funciona a contratação e o cancelamento?", a: "A conta nova tem 7 dias grátis, contados a partir da criação do estabelecimento. Não há cobrança nesse período. Depois, a cobrança é mensal, pela Asaas, com Pix, boleto ou cartão, e só começa se você escolher um plano. O plano vale depois que o pagamento é confirmado. Em Assinatura, o cancelamento interrompe a cobrança e os dados do estabelecimento continuam salvos." },
+  { q: "Como funciona a contratação e o cancelamento?", a: "Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. Não há cobrança nesse período. Apagar o estabelecimento e criar outro não recomeça esse prazo. Depois, a cobrança é mensal, pela Asaas, com Pix, boleto ou cartão, e só começa se você escolher um plano. O plano vale depois que o pagamento é confirmado. Em Assinatura, o cancelamento interrompe a cobrança e os dados do estabelecimento continuam salvos." },
 ]
-
-const typeLine = "Quero uma vitrine com agendamento online, destaques e gestão de equipe para o meu negócio de serviços."
 
 export function LandingPage() {
   const [open, setOpen] = useState(false)
-  const [typed, setTyped] = useState("")
 
   useEffect(() => {
     clearAccountTheme()
     applyTheme("light")
   }, [])
-
-  useEffect(() => {
-    if (typed.length >= typeLine.length) return
-    const timer = window.setTimeout(() => setTyped(typeLine.slice(0, typed.length + 1)), 28)
-    return () => window.clearTimeout(timer)
-  }, [typed])
 
   function close() {
     setOpen(false)
@@ -170,8 +161,7 @@ export function LandingPage() {
                   <a href="#planos">Conhecer os planos</a>
                 </Button>
               </div>
-              <p className="mt-4 text-sm text-muted-foreground">7 dias grátis ao criar a conta. Os dias contam a partir da criação do estabelecimento. Depois, planos a partir de {formatBRL(69.9)}/mês.</p>
-              <p className="mt-3 min-h-12 max-w-xl text-sm text-foreground" aria-label={typeLine}>{typed}</p>
+              <p className="mt-4 text-sm text-muted-foreground">Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. Depois, planos a partir de {formatBRL(69.9)}/mês.</p>
             </div>
             <PlatformDemo variant="hero" />
           </div>
@@ -271,7 +261,7 @@ export function LandingPage() {
             <div className="max-w-2xl">
               <h2 className="text-3xl font-semibold">Uma gestão profissional por menos do que você imagina.</h2>
               <p className="mt-3 text-muted-foreground">
-                Escolha o plano ideal para o momento do seu negócio e tenha mais organização, controle e praticidade. A conta nova tem 7 dias grátis, contados da criação. A cobrança mensal só começa se você escolher um plano.
+                Escolha o plano ideal para o momento do seu negócio e tenha mais organização, controle e praticidade. Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. A cobrança mensal só começa se você escolher um plano.
               </p>
             </div>
             <div className="mt-8 grid gap-4 lg:grid-cols-3">
@@ -301,7 +291,7 @@ export function LandingPage() {
                   </ul>
                   {plan.id === "business" ? (
                     <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                      A integração envia a confirmação do agendamento e o lembrete 1 hora antes, pelo WhatsApp Business do estabelecimento. Não é chatbot.
+                      Confirmações e lembretes de 24 horas e de 1 hora, pela API do WhatsApp Business do estabelecimento. Não é atendimento automático de conversas.
                     </p>
                   ) : null}
                   <Button className="mt-6 w-full" variant={plan.highlighted ? "default" : "outline"} asChild>
@@ -310,7 +300,7 @@ export function LandingPage() {
                 </article>
               ))}
             </div>
-            <div className="mt-8 overflow-x-auto">
+            <div className="mt-8 hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border">

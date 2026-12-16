@@ -207,6 +207,12 @@ type SalonContextValue = {
     accessToken: string
     confirmTemplate: string
     reminderTemplate: string
+    noticeConfirm: string
+    noticeReminder1h: string
+    noticeReminder24h: string
+    noticeAtTime: string
+    reminder24hTemplate: string
+    atTimeTemplate: string
   }) => Promise<void>
   createEmployee: (input: EmployeeInput, photo: File | null) => Promise<void>
   updateEmployee: (id: string, input: EmployeeInput, photo: File | null) => Promise<void>
@@ -758,6 +764,12 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
             whatsapp_access_token: input.accessToken.trim() || salon.whatsapp_access_token,
             whatsapp_confirm_template: input.confirmTemplate.trim() || null,
             whatsapp_reminder_template: input.reminderTemplate.trim() || null,
+            notice_confirm: input.noticeConfirm.trim() || null,
+            notice_reminder_1h: input.noticeReminder1h.trim() || null,
+            notice_reminder_24h: input.noticeReminder24h.trim() || null,
+            notice_at_time: input.noticeAtTime.trim() || null,
+            whatsapp_reminder_24h_template: input.reminder24hTemplate.trim() || null,
+            whatsapp_at_time_template: input.atTimeTemplate.trim() || null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", salon.id)
@@ -767,7 +779,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       async createEmployee(input, photo) {
         const limit = access.employeeLimit
         if (limit != null && employees.length >= limit) {
-          throw new Error(`O plano ${planLabel(salon.subscription_plan)} permite até ${limit} funcionárias.`)
+          throw new Error(`O plano ${planLabel(salon.subscription_plan)} permite até ${limit} profissionais.`)
         }
         const { supabase: client, user: current } = await requireClient()
         const photo_url = photo ? await uploadPhoto(client, current.id, "employees", photo) : null

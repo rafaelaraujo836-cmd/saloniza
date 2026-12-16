@@ -21,7 +21,7 @@ import { PlansSection } from "@/components/dashboard/sections/plans"
 import { BookingLinkCard } from "@/components/salon/booking-link-card"
 import { GallerySection } from "@/components/dashboard/sections/gallery"
 import { SettingsSection } from "@/components/dashboard/sections/settings"
-import { IntelligenceSection, OperationsSection, PresenceSection, ProfileSection, RoomSection, ToolsSection } from "@/components/dashboard/sections/portal-modules"
+import { IntelligenceSection, OperationsSection, PresenceSection, ToolsSection } from "@/components/dashboard/sections/portal-modules"
 import { SubscriptionSection } from "@/components/dashboard/sections/subscription"
 import { SalonSetupDialog } from "@/components/salon/salon-setup-dialog"
 import { useSalon } from "@/components/salon/salon-provider"
@@ -233,10 +233,6 @@ export function DashboardShell({ initialSection }: { initialSection: Section }) 
         return <ToolsSection />
       case "presence":
         return <PresenceSection />
-      case "room":
-        return <RoomSection />
-      case "profile":
-        return <ProfileSection />
       default:
         return <OverviewSection />
     }

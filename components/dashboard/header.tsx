@@ -26,7 +26,7 @@ const sectionTitles: Record<Section, string> = {
   products: "Produtos",
   finance: "Financeiro",
   schedule: "Agenda",
-  whatsapp: "WhatsApp",
+  whatsapp: "WhatsApp e Lembretes",
   reminders: "Lembretes",
   hours: "Horários",
   loyalty: "Fidelidade",
@@ -44,7 +44,7 @@ const sectionTitles: Record<Section, string> = {
 
 const searchPlaceholders: Record<Section, string> = {
   overview: "Buscar pagamentos e gastos...",
-  people: "Buscar funcionárias...",
+  people: "Buscar na equipe...",
   clients: "Buscar por nome, telefone ou e-mail",
   services: "Buscar serviços...",
   products: "Buscar produtos...",

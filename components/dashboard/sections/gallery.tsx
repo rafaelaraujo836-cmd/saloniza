@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { BeforeAfterPreview } from "@/components/salon/before-after-preview"
+import { ClientSelect } from "@/components/salon/client-select"
 import { DateInput } from "@/components/salon/date-input"
 import { PersonPhoto } from "@/components/salon/person-photo"
 import { PlanLocked } from "@/components/salon/plan-locked"
@@ -124,8 +125,13 @@ export function GallerySection() {
                         return
                       }
                       if (!before || !after) return
-                      await before.commit()
-                      await after.commit()
+                      try {
+                        await before.commit()
+                        await after.commit()
+                      } catch (error) {
+                        toast.error(error instanceof Error ? error.message : "A imagem pública não foi removida. Tente de novo.")
+                        return
+                      }
                       toast.success(item.show_public ? "Foto retirada da vitrine" : "Foto publicada na vitrine")
                       await reload()
                     }}
@@ -268,20 +274,7 @@ function GalleryDialog({
 
           <div className="space-y-2">
             <Label htmlFor="gallery-client">Cliente</Label>
-            <select
-              id="gallery-client"
-              value={clientId}
-              onChange={(event) => setClientId(event.target.value)}
-              className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-              required
-            >
-              <option value="">Selecione</option>
-              {clients.filter((client) => client.listed || client.id === clientId).map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
+            <ClientSelect id="gallery-client" clients={clients} value={clientId} onChange={setClientId} required />
           </div>
 
           <div className="space-y-2">

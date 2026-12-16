@@ -30,8 +30,6 @@ import {
   BarChart3,
   ListTodo,
   CalendarCheck,
-  MessagesSquare,
-  CircleUser,
 } from "lucide-react"
 import { useInstallSaloniza } from "@/components/pwa/install-saloniza"
 
@@ -50,7 +48,7 @@ const groups: { label: string; items: { id: Section; label: string; icon: Elemen
     items: [
       { id: "overview", label: "Início", icon: LayoutDashboard },
       { id: "schedule", label: "Agenda", icon: CalendarDays },
-      { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
+      { id: "whatsapp", label: "WhatsApp e Lembretes", icon: MessageCircle },
       { id: "clients", label: "Clientes", icon: UserRound },
       { id: "reminders", label: "Lembretes", icon: Bell },
     ],
@@ -75,8 +73,6 @@ const groups: { label: string; items: { id: Section; label: string; icon: Elemen
       { id: "intelligence", label: "Inteligência", icon: BarChart3 },
       { id: "tools", label: "Ferramentas", icon: ListTodo },
       { id: "presence", label: "Presença", icon: CalendarCheck },
-      { id: "room", label: "Sala", icon: MessagesSquare },
-      { id: "profile", label: "Perfil", icon: CircleUser },
     ],
   },
   {

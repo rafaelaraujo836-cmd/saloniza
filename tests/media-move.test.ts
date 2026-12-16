@@ -59,6 +59,27 @@ test("se a cópia não abre, a original permanece", async () => {
   assert.equal(media.files.has("salon-private/owner/before-after/foto.jpg"), false)
 })
 
+test("falha ao apagar a imagem pública não confirma e a próxima tentativa conclui", async () => {
+  const media = memoryStorage()
+  let failOnce = true
+  const original = media.storage.remove
+  media.storage.remove = async (bucket, path) => {
+    if (failOnce && bucket === "salon-media") {
+      failOnce = false
+      throw new Error("rede")
+    }
+    await original(bucket, path)
+  }
+  const url = "https://exemplo/storage/v1/object/public/salon-media/owner/before-after/foto.jpg"
+  const staged = await stageOwnedPhoto(media.storage, url, false)
+  await assert.rejects(() => staged.commit(), /Tente de novo/)
+  assert.equal(media.files.has("salon-media/owner/before-after/foto.jpg"), true)
+  const again = await stageOwnedPhoto(media.storage, url, false)
+  await again.commit()
+  assert.equal(media.files.has("salon-media/owner/before-after/foto.jpg"), false)
+  assert.equal(media.files.has("salon-private/owner/before-after/foto.jpg"), true)
+})
+
 test("falha ao salvar desfaz a cópia e preserva a original", async () => {
   const media = memoryStorage()
   const url = "https://exemplo/storage/v1/object/public/salon-media/owner/before-after/foto.jpg"

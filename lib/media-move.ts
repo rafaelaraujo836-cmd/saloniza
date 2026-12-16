@@ -28,7 +28,12 @@ export async function stageOwnedPhoto(storage: MediaStorage, url: string, makePu
   const target = makePublic ? "salon-media" : "salon-private"
   if (current.bucket === target) return emptyStage(url)
 
-  await storage.copy(current.bucket, current.path, target)
+  try {
+    await storage.copy(current.bucket, current.path, target)
+  } catch (error) {
+    const ready = await storage.canRead(target, current.path, makePublic)
+    if (!ready) throw error
+  }
   const readable = await storage.canRead(target, current.path, makePublic)
   if (!readable) {
     await storage.remove(target, current.path).catch(() => undefined)
@@ -39,7 +44,15 @@ export async function stageOwnedPhoto(storage: MediaStorage, url: string, makePu
   return {
     nextUrl,
     commit: async () => {
-      await storage.remove(current.bucket, current.path).catch(() => undefined)
+      try {
+        await storage.remove(current.bucket, current.path)
+      } catch {
+        throw new Error(
+          current.bucket === "salon-media"
+            ? "A imagem pública não foi removida. Tente de novo."
+            : "A imagem anterior não foi removida. Tente de novo.",
+        )
+      }
     },
     rollback: async () => {
       await storage.remove(target, current.path).catch(() => undefined)

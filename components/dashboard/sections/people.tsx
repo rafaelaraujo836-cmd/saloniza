@@ -19,7 +19,7 @@ import { chainStarts, hoursForDate, isSlotFree, timeToMinutes } from "@/lib/book
 import { CpfInput } from "@/components/salon/cpf-input"
 import { digitsOnly, formatBRL, formatDuration, formatRecordDate, formatShortDate, initials, maskPhone, toISODate, whatsappHref } from "@/lib/format"
 import { serviceStaffIds } from "@/lib/service-staff"
-import { CharacterFace, CHARACTER_IDS, STAFF_ROLES } from "@/lib/characters"
+import { STAFF_ROLES } from "@/lib/characters"
 import type { Client, Employee, EmployeeCommission } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -84,7 +84,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
             <Button
               onClick={() => {
                 if (tab === "employees" && access.employeeLimit != null && employees.length >= access.employeeLimit) {
-                  toast.error(`O plano ${planLabel(salon.subscription_plan)} permite até ${access.employeeLimit} funcionárias. O Profissional libera sem limite.`)
+                  toast.error(`O plano ${planLabel(salon.subscription_plan)} permite até ${access.employeeLimit} profissionais. O Profissional libera sem limite.`)
                   return
                 }
                 if (tab === "clients" && access.clientLimit != null && listedClients >= access.clientLimit) {
@@ -96,19 +96,19 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
               }}
             >
               <Plus className="w-4 h-4" />
-              {tab === "employees" ? "Nova funcionária" : "Nova cliente"}
+              {tab === "employees" ? "Nova profissional" : "Nova cliente"}
             </Button>
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
           Plano {planLabel(salon.subscription_plan)}
-          {mode !== "clients" ? (access.employeeLimit != null ? ` · ${employees.length} de ${access.employeeLimit} funcionárias` : " · funcionárias sem limite") : ""}
+          {mode !== "clients" ? (access.employeeLimit != null ? ` · ${employees.length} de ${access.employeeLimit} profissionais` : " · profissionais sem limite") : ""}
           {mode !== "employees" ? (access.clientLimit != null ? ` · ${listedClients} de ${access.clientLimit} clientes` : " · clientes sem limite") : ""}
         </p>
 
         <TabsContent value="employees" className="mt-4">
           {visibleEmployees.length === 0 ? (
-            <Empty text={query ? `Nenhuma funcionária encontrada para “${search.trim()}”.` : "Nenhuma funcionária cadastrada."} />
+            <Empty text={query ? `Nenhuma profissional encontrada para “${search.trim()}”.` : "Nenhuma profissional cadastrada."} />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {visibleEmployees.map((employee) => {
@@ -146,7 +146,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
                         className="mt-3 text-xs text-primary hover:underline"
                         onClick={async () => {
                           await navigator.clipboard.writeText(`${window.location.origin}/profissional/${employee.portal_slug}`)
-                          toast.success("Link da funcionária copiado")
+                          toast.success("Link da profissional copiado")
                         }}
                       >
                         Copiar link de acesso
@@ -385,7 +385,7 @@ function EmployeeDialog({ target, onOpenChange }: { target: Employee | "new" | n
   const [commissionPercent, setCommissionPercent] = useState(editing?.commission_percent == null ? "" : String(editing.commission_percent))
   const [tag, setTag] = useState(editing?.tag || "")
   const [role, setRole] = useState<Employee["role"]>(editing?.role || "employee")
-  const [characterId, setCharacterId] = useState(editing?.character_id || "01")
+  const [characterId] = useState(editing?.character_id || "01")
   const [showcaseHighlight, setShowcaseHighlight] = useState(editing?.showcase_highlight || false)
   const [showcaseTags, setShowcaseTags] = useState((editing?.showcase_tags || []).join(", "))
   const [pending, setPending] = useState(false)
@@ -401,7 +401,7 @@ function EmployeeDialog({ target, onOpenChange }: { target: Employee | "new" | n
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto" key={formKey}>
         <EmployeeForm
-          title={editing ? editing.name : "Nova funcionária"}
+          title={editing ? editing.name : "Nova profissional"}
           name={name}
           cpf={cpf}
           phone={phone}
@@ -413,7 +413,6 @@ function EmployeeDialog({ target, onOpenChange }: { target: Employee | "new" | n
           commissionPercent={commissionPercent}
           tag={tag}
           role={role}
-          characterId={characterId}
           showcaseHighlight={showcaseHighlight}
           showcaseTags={showcaseTags}
           existingPhoto={editing?.photo_url || null}
@@ -432,13 +431,12 @@ function EmployeeDialog({ target, onOpenChange }: { target: Employee | "new" | n
           onCommissionPercent={setCommissionPercent}
           onTag={setTag}
           onRole={setRole}
-          onCharacterId={setCharacterId}
           onShowcaseHighlight={setShowcaseHighlight}
           onShowcaseTags={setShowcaseTags}
           onPhoto={setPhotoFile}
           onDelete={async () => {
             if (!editing) return
-            if (!window.confirm("Remover esta funcionária? Os serviços ligados a ela ficam sem profissional.")) return
+            if (!window.confirm("Remover esta profissional? Os serviços ligados a ela ficam sem profissional.")) return
             setPending(true)
             try {
               await deleteEmployee(editing.id)
@@ -522,7 +520,6 @@ function EmployeeForm(props: {
   commissionPercent: string
   tag: string
   role: Employee["role"]
-  characterId: string
   showcaseHighlight: boolean
   showcaseTags: string
   existingPhoto: string | null
@@ -541,7 +538,6 @@ function EmployeeForm(props: {
   onCommissionPercent: (value: string) => void
   onTag: (value: string) => void
   onRole: (value: Employee["role"]) => void
-  onCharacterId: (value: string) => void
   onShowcaseHighlight: (value: boolean) => void
   onShowcaseTags: (value: string) => void
   onPhoto: (file: File | null) => void
@@ -580,7 +576,7 @@ function EmployeeForm(props: {
             className="mt-2"
             onClick={async () => {
               await navigator.clipboard.writeText(`${window.location.origin}/profissional/${props.portalSlug}`)
-              toast.success("Link da funcionária copiado")
+              toast.success("Link da profissional copiado")
             }}
           >
             Copiar link
@@ -637,16 +633,6 @@ function EmployeeForm(props: {
         <input type="checkbox" checked={props.showcaseHighlight} onChange={(event) => props.onShowcaseHighlight(event.target.checked)} />
         Destacar na vitrine pública
       </label>
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Personagem da sala</p>
-        <div className="flex flex-wrap gap-2">
-          {CHARACTER_IDS.map((id) => (
-            <button key={id} type="button" onClick={() => props.onCharacterId(id)} className={`rounded-lg border p-1 ${props.characterId === id ? "border-primary" : "border-border"}`}>
-              <CharacterFace id={id} className="h-8 w-8" />
-            </button>
-          ))}
-        </div>
-      </div>
       {props.canDelete ? (
         <div>
           <p className="text-sm font-medium mb-2">Habilidades</p>

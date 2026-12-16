@@ -11,7 +11,6 @@ import { PasswordInput } from "@/components/ui/password-input"
 import { createClient } from "@/lib/supabase/client"
 import { InstallSalonizaButton } from "@/components/pwa/install-saloniza"
 import { rememberPwaHome } from "@/components/pwa/pwa-home"
-import { CharacterFace } from "@/lib/characters"
 import { fillBookingWhatsAppMessage, formatAppointmentDate, formatBRL, formatShortDate, maskPhone, whatsappMessageHref } from "@/lib/format"
 
 type Intro = { name: string; salon: string; has_email: boolean }
@@ -365,29 +364,11 @@ function clientWhatsAppHref(board: Board, item: BoardAppointment) {
 
 function StaffDesk() {
   const [note, setNote] = useState("")
-  const [text, setText] = useState("")
-  const [presence, setPresence] = useState<{ actor: string; name: string; character_id: string; x: number; y: number }[]>([])
-  const [messages, setMessages] = useState<{ id: string; name: string; body: string; recipient: string | null }[]>([])
-
-  async function load() {
-    const supabase = createClient()
-    const { data } = await supabase.rpc("staff_room_state")
-    if (!data || typeof data !== "object") return
-    const page = data as { presence?: typeof presence; messages?: typeof messages }
-    setPresence(page.presence || [])
-    setMessages(page.messages || [])
-  }
-
-  useEffect(() => {
-    void load()
-    const timer = window.setInterval(() => void load(), 4000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   return (
     <section className="space-y-4 rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Presença e sala</h2>
+        <h2 className="text-base font-semibold">Presença</h2>
         <Button
           type="button"
           variant="outline"
@@ -402,45 +383,6 @@ function StaffDesk() {
         </Button>
       </div>
       {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
-      <div className="grid w-full max-w-xs grid-cols-8 gap-1">
-        {Array.from({ length: 64 }, (_, index) => {
-          const x = index % 8
-          const y = Math.floor(index / 8)
-          const here = presence.filter((person) => person.x === x && person.y === y)
-          return (
-            <button
-              key={index}
-              type="button"
-              className="flex aspect-square items-center justify-center rounded-sm bg-secondary"
-              onClick={async () => {
-                const supabase = createClient()
-                await supabase.rpc("staff_room_move", { p_x: x, p_y: y })
-                await load()
-              }}
-            >
-              {here.map((person) => <CharacterFace key={person.actor} id={person.character_id} className="h-4 w-4" />)}
-            </button>
-          )
-        })}
-      </div>
-      <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
-        {messages.map((item) => <li key={item.id}><span className="font-medium">{item.name}:</span> {item.body}</li>)}
-      </ul>
-      <form
-        className="flex gap-2"
-        onSubmit={async (event) => {
-          event.preventDefault()
-          const body = text.trim()
-          if (!body) return
-          const supabase = createClient()
-          await supabase.rpc("staff_room_say", { p_body: body, p_recipient: "" })
-          setText("")
-          await load()
-        }}
-      >
-        <Input value={text} maxLength={280} onChange={(event) => setText(event.target.value)} placeholder="Mensagem para a equipe" />
-        <Button type="submit">Enviar</Button>
-      </form>
     </section>
   )
 }

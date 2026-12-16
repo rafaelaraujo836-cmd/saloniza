@@ -307,7 +307,7 @@ function FinancePanel() {
   return (
     <div className="space-y-3 p-3 sm:p-4">
       <div>
-        <p className="text-sm font-semibold">Finanças</p>
+        <p className="text-sm font-semibold">Financeiro</p>
         <p className="text-xs text-muted-foreground">Serviços, produtos e comissões deste mês ilustrativo.</p>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">

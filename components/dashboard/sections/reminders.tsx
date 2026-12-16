@@ -70,7 +70,7 @@ export function RemindersSection() {
       <div>
         <h2 className="text-lg font-semibold">Lembretes</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Pagamentos em aberto, custos fixos, quem acabou de agendar e quem cancelou.
+          Pagamentos em aberto, custos fixos, quem acabou de agendar e quem cancelou. As mensagens automáticas ficam em WhatsApp e Lembretes.
         </p>
       </div>
       <ReminderGroup

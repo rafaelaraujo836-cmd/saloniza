@@ -9,9 +9,10 @@ import { useSalon } from "@/components/salon/salon-provider"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { csvFile, csvMoney, downloadCsv } from "@/lib/csv"
-import { formatShortDate, inRange, proratedSalary, resolveRange, textIncludes, toISODate, type PeriodKind } from "@/lib/format"
+import { formatShortDate, inRange, resolveRange, textIncludes, toISODate, type PeriodKind } from "@/lib/format"
 import { planLabel } from "@/lib/plan-access"
-import { saleTotal, dashboardProductTotals } from "@/lib/products"
+import { saleTotal } from "@/lib/products"
+import { financePeriod } from "@/lib/finance-period"
 import { mergeExpensesForRange } from "@/lib/recurring-expenses"
 
 const periods: { id: PeriodKind; label: string }[] = [
@@ -61,38 +62,34 @@ export function FinanceReportsCard() {
   }
 
   function exportSummary() {
-    const paymentTotal = payments.filter((item) => inRange(item.paid_at, range.start, range.end)).reduce((total, item) => total + item.amount, 0)
-    const product = dashboardProductTotals(products, productSales, productStock, range.start, range.end)
-    const expenseRows = mergeExpensesForRange(expenses, recurringExpenses, range.start, range.end)
-    const incomeRows = mergeExpensesForRange(
-      incomes.map((item) => ({ ...item, spent_at: item.received_at })),
+    const period = financePeriod({
+      payments,
+      expenses,
+      recurringExpenses,
+      incomes,
       recurringIncomes,
-      range.start,
-      range.end,
-    )
-    const expenseTotal = expenseRows.reduce((total, item) => total + item.amount, 0)
-    const incomeTotal = incomeRows.reduce((total, item) => total + item.amount, 0)
-    const salary = proratedSalary(
-      employees.reduce((total, employee) => total + (employee.pay_type === "commission" ? 0 : employee.salary), 0),
-      range.days,
-    )
-    const commissionTotal = commissions
-      .filter((item) => inRange(String(item.earned_at).slice(0, 10), range.start, range.end))
-      .reduce((total, item) => total + item.amount, 0)
-    const revenue = paymentTotal + product.revenue + incomeTotal
-    const outgoing = expenseTotal + salary + product.cost + commissionTotal
-    const profit = paymentTotal + incomeTotal - expenseTotal - salary - commissionTotal + product.profitEffect
+      employees,
+      commissions,
+      products,
+      productSales,
+      productStock,
+      start: range.start,
+      end: range.end,
+      days: range.days,
+    })
     save("resumo-financeiro", ["Item", "Valor (R$)"], [
-      ["Faturamento", csvMoney(revenue)],
-      ["Gastos", csvMoney(outgoing)],
-      ["Lucro", csvMoney(profit)],
-      ["Pagamentos de serviços", csvMoney(paymentTotal)],
-      ["Vendas de produtos", csvMoney(product.revenue)],
-      ["Entradas lançadas", csvMoney(incomeTotal)],
-      ["Saídas lançadas", csvMoney(expenseTotal)],
-      ["Salários do período", csvMoney(salary)],
-      ["Comissões", csvMoney(commissionTotal)],
-      ["Custo de estoque", csvMoney(product.cost)],
+      ["Faturamento", csvMoney(period.billing)],
+      ["Gastos", csvMoney(period.outgoing)],
+      ["Resultado do período", csvMoney(period.result)],
+      ["Saldo de caixa", csvMoney(period.cashBalance)],
+      ["Serviços recebidos", csvMoney(period.receivedServices)],
+      ["Vendas de produtos", csvMoney(period.receivedProducts)],
+      ["Outras entradas", csvMoney(period.otherIncome)],
+      ["Despesas variáveis", csvMoney(period.variableExpenses)],
+      ["Despesas fixas", csvMoney(period.fixedExpenses)],
+      ["Salários do período", csvMoney(period.salaries)],
+      ["Comissões", csvMoney(period.commissions)],
+      ["Custo de produtos", csvMoney(period.productCost)],
     ])
   }
 
@@ -188,7 +185,7 @@ export function FinanceReportsCard() {
   }
 
   const cards = [
-    { title: "Resumo financeiro", detail: "Faturamento, gastos e lucro do período, na mesma conta da página Finanças.", run: exportSummary },
+    { title: "Resumo financeiro", detail: "Faturamento, gastos, resultado e saldo de caixa, na mesma conta do Financeiro.", run: exportSummary },
     { title: "Agendamentos", detail: "Data, horário, cliente, serviço, profissional e situação do pagamento.", run: exportAppointments },
     { title: "Pagamentos", detail: "Serviços que já foram pagos no período.", run: exportPayments },
     { title: "Lançamentos", detail: "Entradas e saídas avulsas e fixas que caem no período.", run: exportLedger },
