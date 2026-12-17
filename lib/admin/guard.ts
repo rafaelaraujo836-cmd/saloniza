@@ -6,6 +6,7 @@ const allowed = new Set([
   "admin_change_password",
   "admin_companies",
   "admin_dashboard",
+  "admin_demo",
   "admin_list_referrals",
   "admin_mfa_status",
   "admin_new_payments",

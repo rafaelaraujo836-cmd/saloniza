@@ -162,7 +162,14 @@ function assertPaymentDatabase() {
   if (previewPointsAtProduction(process.env)) throw new Error(PREVIEW_PRODUCTION_DATABASE_MESSAGE)
 }
 
+async function isDemo(client: SupabaseClient) {
+  const { data, error } = await client.rpc("my_demo")
+  if (error) throw new Error("Não foi possível validar a modalidade da conta.")
+  return Boolean(data)
+}
+
 export async function createSubscriptionCheckout(supabase: SupabaseClient, plan: string): Promise<CheckoutResult> {
+  if (await isDemo(supabase)) throw new Error("Demonstração sem cobrança ou assinatura real.")
   assertPaymentDatabase()
   const missing = asaasReadyMessage()
   if (missing) throw new Error(missing)
@@ -265,6 +272,7 @@ async function removeRemoteSubscription(id: string) {
 }
 
 export async function cancelOwnSubscription(supabase: SupabaseClient) {
+  if (await isDemo(supabase)) throw new Error("Demonstração sem cobrança ou assinatura real.")
   assertPaymentDatabase()
   const { data: userData, error: userError } = await supabase.auth.getUser()
   if (userError || !userData.user) throw new Error("Sessão expirada. Entre novamente.")
@@ -290,6 +298,7 @@ export async function cancelOwnSubscription(supabase: SupabaseClient) {
 }
 
 export async function syncSubscriptionPayments(supabase: SupabaseClient) {
+  if (await isDemo(supabase)) return false
   assertPaymentDatabase()
   const missing = asaasReadyMessage()
   if (missing) throw new Error(missing)

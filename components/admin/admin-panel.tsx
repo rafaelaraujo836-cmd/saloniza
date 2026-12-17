@@ -58,6 +58,7 @@ type DashboardData = {
 }
 
 type Company = {
+  demo_plan?: string | null
   id: string
   name: string
   email: string
@@ -1441,6 +1442,21 @@ function CompanyCard({
 
   return (
     <article className={cn("overflow-hidden rounded-xl border border-border bg-card", mode === "company" && "flex")}>
+      {mode === "company" && <label className="grid gap-2 text-sm font-medium">Estabelecimento de demonstração
+        <select className="rounded-lg border bg-background p-2" disabled={pending} value={company.demo_plan || ""} onChange={async e => {
+          const next = e.target.value
+          if (!window.confirm(next ? "Ativar simulação sem cobranças nem disparos de WhatsApp?" : "Sair da demonstração e restaurar as regras comerciais?")) return
+          setPending(true)
+          try {
+            await adminCall("admin_demo", { p_id: company.id, p_plan: next || null })
+            await onSaved()
+            toast.success("Condição atualizada.")
+          } catch (error) { fail(error) } finally { setPending(false) }
+        }}>
+          <option value="">Conta comercial</option>
+          {plans.map(p => <option key={p.id} value={p.id}>Simular {p.name}</option>)}
+        </select>
+      </label>}
       {mode === "company" ? <CompanyBanner cover={company.cover_url} logo={company.logo_url} name={company.name} /> : null}
       <div className={cn("min-w-0 flex-1", mode === "company" ? "flex flex-wrap items-center justify-between gap-3 p-3" : "space-y-4 p-5")}>
       <div className="flex w-full flex-wrap items-start justify-between gap-3">
