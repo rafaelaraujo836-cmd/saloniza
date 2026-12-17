@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseEnv } from "@/lib/supabase/env"
+import { authCookieName, authProfileFromPath } from "@/lib/supabase/profile"
 
 function failurePath(destination: string) {
   if (destination.startsWith("/redefinir-senha") || destination.startsWith("/admin/redefinir-senha")) {
@@ -29,8 +30,10 @@ export async function GET(request: NextRequest) {
   if (!code || !env) return redirectTo(request, failurePath(destination))
 
   const success = redirectTo(request, destination)
+  const profile = authProfileFromPath(destination)
   const supabase = createServerClient(env.url, env.key, {
     cookieOptions: {
+      name: authCookieName(profile),
       path: "/",
       sameSite: "lax",
       secure: request.nextUrl.protocol === "https:",

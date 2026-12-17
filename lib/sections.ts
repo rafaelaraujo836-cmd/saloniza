@@ -31,5 +31,5 @@ export function parseSection(value: string | null | undefined): Section {
 }
 
 export function sectionHref(section: Section) {
-  return section === "overview" ? "/" : `/?secao=${section}`
+  return section === "overview" ? "/app" : `/app?secao=${section}`
 }

@@ -27,8 +27,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { AdminEventsPage } from "@/components/admin/admin-events"
 import { AdminSecurity } from "@/components/admin/admin-security"
-import { adminCall, clearAdminToken, clearSavedAdminLogin, readAdminToken, readSavedAdminLogin, writeAdminToken, writeSavedAdminLogin } from "@/lib/admin"
-import { isAdminMfaChallenge, isAdminSessionToken } from "@/lib/security/admin-token"
+import { adminCall, clearAdminToken } from "@/lib/admin"
 import { createClient } from "@/lib/supabase/client"
 import { getSupabaseEnv } from "@/lib/supabase/env"
 import { adminPageHref, parseAdminPage, type AdminPageId } from "@/lib/admin-page"
@@ -46,7 +45,6 @@ import { asTrafficId } from "@/lib/traffic"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { cn } from "@/lib/utils"
 import { InstallSalonizaButton } from "@/components/pwa/install-saloniza"
-import { rememberPwaHome } from "@/components/pwa/pwa-home"
 
 type PageId = AdminPageId
 type RangeId = "today" | "week" | "month" | "days90" | "custom"
@@ -230,16 +228,29 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
   }
 
   useEffect(() => {
-    rememberPwaHome("admin")
-    setToken(readAdminToken())
-    setReady(true)
+    clearAdminToken()
+    let active = true
+    fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" })
+      .then((response) => response.json())
+      .then((data: { authenticated?: boolean }) => {
+        if (!active) return
+        setToken(data.authenticated ? "session" : "")
+        setReady(true)
+      })
+      .catch(() => {
+        if (!active) return
+        setToken("")
+        setReady(true)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   function signOut() {
-    const current = token
     setToken("")
     clearAdminToken()
-    if (current) void adminCall("admin_sign_out", { p_token: current }).catch(() => undefined)
+    void fetch("/api/admin/session", { method: "DELETE", credentials: "same-origin" }).catch(() => undefined)
   }
 
   useEffect(() => {
@@ -269,7 +280,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
         const rows = await adminCall<PayNotice[]>("admin_new_payments", {
           p_token: token,
           p_after: "1970-01-01T00:00:00.000Z",
-        })
+        }, { touch: false })
         if (!stopped && Array.isArray(rows)) remember(rows, false)
       } catch (error) {
         const message = error instanceof Error ? error.message : ""
@@ -281,7 +292,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
         const rows = await adminCall<PayNotice[]>("admin_new_payments", {
           p_token: token,
           p_after: paidSince.current,
-        })
+        }, { touch: false })
         if (stopped || !Array.isArray(rows) || rows.length === 0) return
         paidSince.current = rows[rows.length - 1].created_at
         remember(rows, true)
@@ -359,7 +370,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
           })}
         </nav>
         <div className="border-t border-sidebar-border p-3">
-          <InstallSalonizaButton className="mb-3 w-full" />
+          <InstallSalonizaButton app="admin" className="mb-3 w-full" />
           <Button type="button" variant="outline" className="w-full" onClick={() => setConfirmExit(true)}>
             <LogOut className="h-4 w-4" />
             Sair
@@ -530,7 +541,6 @@ function AdminNotifications({
 function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [remember, setRemember] = useState(true)
   const [pending, setPending] = useState(false)
   const [mode, setMode] = useState<"login" | "recover" | "mfa">("login")
   const [challengeId, setChallengeId] = useState("")
@@ -538,34 +548,27 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
   const [useRecovery, setUseRecovery] = useState(false)
   const [recoverySent, setRecoverySent] = useState(false)
 
-  useEffect(() => {
-    const saved = readSavedAdminLogin()
-    if (!saved) return
-    setEmail(saved.email)
-    setRemember(true)
-  }, [])
-
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault()
     setPending(true)
     try {
-      const next = await adminCall<string>("admin_sign_in", { p_email: email, p_password: password, p_remember: remember })
-      if (isAdminMfaChallenge(next || "")) {
-        setChallengeId((next || "").slice(4))
+      const response = await fetch("/api/admin/session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+      const payload = await response.json().catch(() => ({})) as { error?: string; ok?: boolean; challenge?: string }
+      if (payload.challenge) {
+        setChallengeId(payload.challenge)
         setMfaCode("")
         setUseRecovery(false)
         setMode("mfa")
         return
       }
-      if (!isAdminSessionToken(next || "")) {
-        throw new Error(next === "rate-limited"
-          ? "Muitas tentativas. Espere alguns minutos e tente de novo."
-          : "E-mail ou senha inválidos.")
-      }
-      writeAdminToken(next, remember)
-      if (remember) writeSavedAdminLogin(email.trim())
-      else clearSavedAdminLogin()
-      onSuccess(next)
+      if (!response.ok || !payload.ok) throw new Error(payload.error || "E-mail ou senha inválidos.")
+      clearAdminToken()
+      onSuccess("session")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível entrar.")
     } finally {
@@ -586,14 +589,10 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
           code: mfaCode,
         }),
       })
-      const payload = await response.json().catch(() => ({})) as { error?: string; token?: string }
-      if (!response.ok || !isAdminSessionToken(payload.token || "")) {
-        throw new Error(payload.error || "Código inválido.")
-      }
-      writeAdminToken(payload.token || "", remember)
-      if (remember) writeSavedAdminLogin(email.trim())
-      else clearSavedAdminLogin()
-      onSuccess(payload.token || "")
+      const payload = await response.json().catch(() => ({})) as { error?: string; ok?: boolean }
+      if (!response.ok || !payload.ok) throw new Error(payload.error || "Código inválido.")
+      clearAdminToken()
+      onSuccess("session")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível confirmar o código.")
     } finally {
@@ -676,15 +675,6 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
                   <Label htmlFor="admin-password">Senha</Label>
                   <PasswordInput id="admin-password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
                 </div>
-                <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-accent"
-                    checked={remember}
-                    onChange={(event) => setRemember(event.target.checked)}
-                  />
-                  Manter conectado
-                </label>
                 <button
                   type="button"
                   className="text-sm text-muted-foreground hover:text-foreground"
@@ -716,7 +706,7 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
           </button>
         ) : null}
       </form>
-      <InstallSalonizaButton className="w-full" />
+      <InstallSalonizaButton app="admin" className="w-full" />
       <PrivacyLink />
       </div>
     </div>
@@ -1870,7 +1860,8 @@ function SettingsPage({ token, onExpired, query }: { token: string; onExpired: (
       await adminCall("admin_change_password", { p_token: token, p_password: password })
       setPassword("")
       setConfirm("")
-      toast.success("Senha do painel alterada.")
+      toast.success("Senha alterada. Entre novamente.")
+      onExpired()
     } catch (error) {
       fail(error)
     }

@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { createClient } from "@/lib/supabase/client"
 import { InstallSalonizaButton } from "@/components/pwa/install-saloniza"
-import { rememberPwaHome } from "@/components/pwa/pwa-home"
 import { fillBookingWhatsAppMessage, formatAppointmentDate, formatBRL, formatShortDate, maskPhone, whatsappMessageHref } from "@/lib/format"
 
 type Intro = { name: string; salon: string; has_email: boolean }
@@ -48,7 +47,9 @@ export function StaffPortal({ slug }: { slug: string }) {
   const [denied, setDenied] = useState("")
 
   useEffect(() => {
-    if (/^[a-z0-9]+$/.test(slug)) rememberPwaHome(`staff:${slug}`)
+    if (/^[a-z0-9-]{2,64}$/.test(slug)) {
+      try { window.localStorage.setItem("saloniza-pro-slug", slug) } catch { /* o atalho da tela inicial segue o link aberto */ }
+    }
   }, [slug])
 
   useEffect(() => {
@@ -163,7 +164,7 @@ export function StaffPortal({ slug }: { slug: string }) {
     return (
       <Shell>
         <p className="text-sm text-muted-foreground">Esse link de funcionário não existe.</p>
-        <InstallSalonizaButton className="w-full" />
+        <InstallSalonizaButton app="pro" className="w-full" />
       </Shell>
     )
   }
@@ -172,7 +173,7 @@ export function StaffPortal({ slug }: { slug: string }) {
       <Shell>
         <h1 className="text-xl font-semibold">{intro.name}</h1>
         <p className="text-sm text-muted-foreground">O salão ainda precisa salvar o e-mail desta pessoa para ela conseguir entrar.</p>
-        <InstallSalonizaButton className="w-full" />
+        <InstallSalonizaButton app="pro" className="w-full" />
       </Shell>
     )
   }
@@ -208,7 +209,7 @@ export function StaffPortal({ slug }: { slug: string }) {
               <h1 className="text-lg font-semibold">{board.name}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <InstallSalonizaButton />
+              <InstallSalonizaButton app="pro" />
               <Button type="button" variant="outline" size="sm" onClick={() => void signOut()}>Sair</Button>
             </div>
           </div>
@@ -329,7 +330,7 @@ export function StaffPortal({ slug }: { slug: string }) {
       >
         {mode === "login" ? "Primeiro acesso? Criar senha" : "Já tenho senha. Entrar"}
       </button>
-      <InstallSalonizaButton className="w-full" />
+      <InstallSalonizaButton app="pro" className="w-full" />
       <PrivacyLink className="block text-center" />
     </Shell>
   )

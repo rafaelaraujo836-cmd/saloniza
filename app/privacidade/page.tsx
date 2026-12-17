@@ -115,7 +115,7 @@ export default function PrivacyPage() {
               <li>Um cookie de sessão, para saber quem está conectado.</li>
               <li>A escolha do tema claro ou escuro, neste navegador.</li>
               <li>Se você marcar “Lembrar neste computador” no login do salão, o e-mail e a senha ficam guardados só neste navegador.</li>
-              <li>Se o administrador marcar “Manter conectado”, o acesso do painel administrativo dura mais tempo neste navegador.</li>
+              <li>O acesso do administrador fica em um cookie que o navegador não consegue ler. Ele expira após 15 minutos sem uso e, no máximo, em 8 horas. Sair ou trocar a senha encerra a sessão.</li>
             </ul>
           </section>
 

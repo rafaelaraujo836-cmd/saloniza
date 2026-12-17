@@ -92,7 +92,7 @@ export default function WhatsAppHelpPage() {
           </p>
         </section>
         <div className="flex flex-col gap-3">
-          <Link href="/?secao=settings" className="inline-flex text-sm text-primary">Voltar para as configurações</Link>
+          <Link href="/app?secao=settings" className="inline-flex text-sm text-primary">Voltar para as configurações</Link>
           <PrivacyLink />
         </div>
       </article>

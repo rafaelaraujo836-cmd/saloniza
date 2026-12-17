@@ -21,7 +21,6 @@ import { BrandLogo } from "@/components/brand-logo"
 import { PrivacyLink } from "@/components/legal/privacy-link"
 import { PlatformDemo } from "@/components/marketing/platform-demo"
 import { TimeValueCalculator } from "@/components/marketing/time-value-calculator"
-import { PwaInstalledEntry } from "@/components/pwa/pwa-entry"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { formatBRL } from "@/lib/format"
@@ -94,7 +93,6 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <PwaInstalledEntry />
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="Saloniza">

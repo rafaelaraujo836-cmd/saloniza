@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
 
 export default function GestaoPage() {
-  redirect("/?secao=operations")
+  redirect("/app?secao=operations")
 }

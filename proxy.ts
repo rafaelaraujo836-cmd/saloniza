@@ -24,16 +24,26 @@ export async function proxy(request: NextRequest) {
   const env = getSupabaseEnv()
   if (!env) return NextResponse.next()
 
-  let supabaseResponse = NextResponse.next({ request })
+  const profile = request.nextUrl.pathname.startsWith("/profissional") ? "staff" : "owner"
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("x-saloniza-auth", profile)
+
+  let supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } })
 
   const supabase = createServerClient(env.url, env.key, {
+    cookieOptions: {
+      name: profile === "staff" ? "saloniza-pro-auth" : "saloniza-auth",
+      path: "/",
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll()
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-        supabaseResponse = NextResponse.next({ request })
+        supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } })
         cookiesToSet.forEach(({ name, value, options }) => {
           supabaseResponse.cookies.set(name, value, options)
         })
@@ -62,12 +72,17 @@ export async function proxy(request: NextRequest) {
   const isCampaign = request.nextUrl.pathname.startsWith("/r/") || request.nextUrl.pathname.startsWith("/f/")
   const isAsaasWebhook = request.nextUrl.pathname === "/api/asaas/webhook"
   const isPwaFile =
-    request.nextUrl.pathname === "/sw.js" || request.nextUrl.pathname === "/manifest.webmanifest"
+    request.nextUrl.pathname === "/sw.js" ||
+    request.nextUrl.pathname.endsWith("/sw.js") ||
+    request.nextUrl.pathname.startsWith("/pwa/") ||
+    request.nextUrl.pathname === "/manifest.webmanifest"
 
   const isOpen = isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi
   if (!data?.claims && !isOpen) {
     const url = request.nextUrl.clone()
+    const fromApp = request.nextUrl.pathname === "/app" || request.nextUrl.pathname.startsWith("/app/")
     url.pathname = "/login"
+    url.search = fromApp ? "voltar=/app" : ""
     return copySession(supabaseResponse, NextResponse.redirect(url))
   }
 
@@ -85,7 +100,7 @@ export async function proxy(request: NextRequest) {
     const { data: userData } = await supabase.auth.getUser()
     if (userData.user) {
       const url = request.nextUrl.clone()
-      url.pathname = "/"
+      url.pathname = "/app"
       url.search = ""
       return copySession(supabaseResponse, NextResponse.redirect(url))
     }
@@ -96,6 +111,11 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/login"
     url.search = "etapa=mfa"
     return copySession(supabaseResponse, NextResponse.redirect(url))
+  }
+
+  if (isAdmin || isAdminApi) {
+    supabaseResponse.headers.set("cache-control", "no-store, private")
+    supabaseResponse.headers.set("pragma", "no-cache")
   }
 
   return supabaseResponse

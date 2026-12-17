@@ -47,13 +47,17 @@ export function useInstallSaloniza() {
   return { prompt, installed, kind, install }
 }
 
-function InstallSalonizaDetails() {
+const APP_NAME = { salon: "Saloniza", admin: "Saloniza Admin", pro: "Saloniza Pro" } as const
+type InstallApp = keyof typeof APP_NAME
+
+function InstallSalonizaDetails({ app = "salon" }: { app?: InstallApp }) {
   const { prompt, installed, kind, install } = useInstallSaloniza()
+  const name = APP_NAME[app]
 
   if (installed) {
     return (
       <p className="text-sm text-muted-foreground">
-        O Saloniza já abre pela tela inicial. Agenda, clientes e financeiro continuam salvos na conta e aparecem quando o aplicativo abre com internet. O ícone entra no painel do salão, no acesso da funcionária ou no admin, conforme a sessão.
+        {name} já abre pela tela inicial desta área. A sessão continua só deste perfil.
       </p>
     )
   }
@@ -61,18 +65,18 @@ function InstallSalonizaDetails() {
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        O mesmo aplicativo abre o painel do salão, o acesso da funcionária e o admin. Agenda, clientes e financeiro ficam salvos na conta e são carregados pela internet, com o login de cada parte.
+        {name} instala separado dos outros acessos e abre direto nesta área. No Android os três podem ficar juntos na tela inicial. No iPhone, adicione cada um pelo Safari, a partir da página correspondente.
       </p>
       {prompt ? (
         <Button type="button" onClick={() => void install()}>
-          Instalar Saloniza
+          Instalar {name}
         </Button>
       ) : null}
       {kind === "ios" ? (
         <ol className="space-y-2 text-sm text-foreground">
           <li className="flex gap-2">
             <span className="font-semibold">1.</span>
-            <span>Abra o Saloniza no Safari.</span>
+            <span>Abra esta página no Safari.</span>
           </li>
           <li className="flex gap-2">
             <span className="font-semibold">2.</span>
@@ -88,7 +92,7 @@ function InstallSalonizaDetails() {
           </li>
           <li className="flex gap-2">
             <span className="font-semibold">4.</span>
-            <span>Toque em Adicionar. O ícone Saloniza fica na tela inicial.</span>
+            <span>Toque em Adicionar. O ícone {name} fica na tela inicial.</span>
           </li>
         </ol>
       ) : null}
@@ -118,23 +122,24 @@ export function InstallSalonizaCard() {
   )
 }
 
-export function InstallSalonizaButton({ className }: { className?: string }) {
+export function InstallSalonizaButton({ className, app = "salon" }: { className?: string; app?: InstallApp }) {
   const [open, setOpen] = useState(false)
   const { installed } = useInstallSaloniza()
+  const name = APP_NAME[app]
   if (installed) return null
 
   return (
     <>
       <Button type="button" variant="outline" className={className} onClick={() => setOpen(true)}>
         <Download className="size-4" />
-        Instalar Saloniza
+        Instalar {name}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Instalar Saloniza</DialogTitle>
+            <DialogTitle>Instalar {name}</DialogTitle>
           </DialogHeader>
-          <InstallSalonizaDetails />
+          <InstallSalonizaDetails app={app} />
         </DialogContent>
       </Dialog>
     </>

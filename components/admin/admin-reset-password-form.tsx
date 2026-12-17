@@ -8,7 +8,6 @@ import { PrivacyLink } from "@/components/legal/privacy-link"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
-import { adminCall } from "@/lib/admin"
 import { createClient } from "@/lib/supabase/client"
 
 export function AdminResetPasswordForm() {
@@ -46,7 +45,8 @@ export function AdminResetPasswordForm() {
         setReady("missing")
         throw new Error("Abra o link enviado para o seu e-mail antes de escolher a nova senha.")
       }
-      await adminCall("admin_set_recovered_password", { p_password: password })
+      const { error } = await supabase.rpc("admin_set_recovered_password", { p_password: password })
+      if (error) throw new Error(error.message.replace(/^.*ERROR:\s*/, "").replace(/\n.*$/, ""))
       await supabase.auth.signOut()
       toast.success("Senha do administrador alterada.")
       router.replace("/admin")

@@ -1,0 +1,17 @@
+{
+  "id": "/profissional",
+  "name": "Saloniza Pro",
+  "short_name": "Pro",
+  "start_url": "/profissional",
+  "scope": "/profissional",
+  "display": "standalone",
+  "background_color": "#143d36",
+  "theme_color": "#143d36",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/brand/pro-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/pro-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/pro-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/brand/pro-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

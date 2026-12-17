@@ -167,7 +167,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         setMode("mfa")
         return
       }
-      router.replace("/")
+      router.replace("/app")
       router.refresh()
     } catch (error) {
       const message = error instanceof Error ? error.message : ""
@@ -188,7 +188,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         code: mfaCode.replace(/\s/g, ""),
       })
       if (verified.error) throw verified.error
-      router.replace("/")
+      router.replace("/app")
       router.refresh()
     } catch {
       toast.error("Código inválido.")

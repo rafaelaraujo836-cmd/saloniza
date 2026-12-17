@@ -1,4 +1,4 @@
-const CACHE = "saloniza-public-v1"
+const CACHE = "saloniza-public-v2"
 
 self.addEventListener("install", () => {
   self.skipWaiting()
@@ -28,7 +28,10 @@ self.addEventListener("fetch", (event) => {
     request.mode === "navigate" ||
     request.destination === "document" ||
     url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/auth/")
+    url.pathname.startsWith("/auth/") ||
+    url.pathname.startsWith("/admin") ||
+    url.pathname.startsWith("/app") ||
+    url.pathname.startsWith("/profissional")
   ) {
     event.respondWith(fetch(request, { cache: "no-store" }))
     return
