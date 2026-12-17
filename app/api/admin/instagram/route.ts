@@ -20,7 +20,8 @@ export async function POST(request: Request) {
   const handle = instagramHandle(body.handle || "")
   if (!handle) return NextResponse.json({ error: "Informe um @ válido." }, { status: 400 })
 
-  const session = await adminRpc<boolean>("admin_session_ok", { p_token: await readAdminCookie() })
+  const token = await readAdminCookie()
+  const session = token ? await adminRpc<boolean>("admin_session_ok", { p_token: token }) : { data: false }
   if (session.data !== true) return NextResponse.json({ error: "Sessão do painel expirada. Entre novamente." }, { status: 401 })
 
   try {

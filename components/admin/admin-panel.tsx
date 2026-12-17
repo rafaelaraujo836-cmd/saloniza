@@ -305,7 +305,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
         const rows = await adminCall<PayNotice[]>("admin_new_payments", {
           p_token: token,
           p_after: "1970-01-01T00:00:00.000Z",
-        }, { touch: false })
+        })
         if (!stopped && Array.isArray(rows)) remember(rows, false)
       } catch (error) {
         const message = error instanceof Error ? error.message : ""
@@ -317,7 +317,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
         const rows = await adminCall<PayNotice[]>("admin_new_payments", {
           p_token: token,
           p_after: paidSince.current,
-        }, { touch: false })
+        })
         if (stopped || !Array.isArray(rows) || rows.length === 0) return
         paidSince.current = rows[rows.length - 1].created_at
         remember(rows, true)

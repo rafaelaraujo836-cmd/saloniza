@@ -47,7 +47,7 @@ export function AdminSecurity({ token, onExpired }: { token: string; onExpired: 
         if (active) setStatus(result || {})
       })
       .catch(onExpired)
-    adminCall<Alert[]>("admin_security_feed", { p_token: token }, { touch: false })
+    adminCall<Alert[]>("admin_security_feed", { p_token: token })
       .then((result) => {
         if (active && Array.isArray(result)) setAlerts(result)
       })

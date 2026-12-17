@@ -1,4 +1,4 @@
-export async function adminCall<T>(fn: string, args: Record<string, unknown> = {}, options?: { touch?: boolean }) {
+export async function adminCall<T>(fn: string, args: Record<string, unknown> = {}) {
   const rest = { ...args }
   delete rest.p_token
   const response = await fetch("/api/admin/rpc", {
