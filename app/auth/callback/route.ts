@@ -23,7 +23,7 @@ function redirectTo(request: NextRequest, path: string) {
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code")
   const flowId = request.nextUrl.searchParams.get("sb_flow_id")
-  const next = request.nextUrl.searchParams.get("next") ?? "/"
+  const next = request.nextUrl.searchParams.get("next") ?? "/app"
   const destination = next.startsWith("/") && !next.startsWith("//") ? next : "/"
   const env = getSupabaseEnv()
 

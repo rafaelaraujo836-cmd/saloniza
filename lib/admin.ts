@@ -1,12 +1,12 @@
 export async function adminCall<T>(fn: string, args: Record<string, unknown> = {}, options?: { touch?: boolean }) {
   const rest = { ...args }
-  if ("p_token" in rest) rest.p_token = "session"
+  delete rest.p_token
   const response = await fetch("/api/admin/rpc", {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
     cache: "no-store",
-    body: JSON.stringify({ fn, args: rest, touch: options?.touch !== false }),
+    body: JSON.stringify({ fn, args: rest }),
   })
   const payload = await response.json().catch(() => ({})) as { error?: string; data?: T }
   if (!response.ok) throw new Error(payload.error || "Não foi possível concluir.")

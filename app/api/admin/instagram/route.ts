@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { instagramHandle } from "@/lib/instagram"
-import { getSupabaseEnv } from "@/lib/supabase/env"
+import { adminRpc, readAdminCookie } from "@/lib/admin/server"
 
 function followerCount(payload: unknown) {
   if (!payload || typeof payload !== "object") return null
@@ -10,10 +10,7 @@ function followerCount(payload: unknown) {
 }
 
 export async function POST(request: Request) {
-  const env = getSupabaseEnv()
-  if (!env) return NextResponse.json({ error: "Supabase não configurado." }, { status: 500 })
-
-  let body: { token?: string; handle?: string }
+  let body: { handle?: string }
   try {
     body = await request.json()
   } catch {
@@ -23,17 +20,8 @@ export async function POST(request: Request) {
   const handle = instagramHandle(body.handle || "")
   if (!handle) return NextResponse.json({ error: "Informe um @ válido." }, { status: 400 })
 
-  const session = await fetch(`${env.url}/rest/v1/rpc/admin_session_ok`, {
-    method: "POST",
-    headers: {
-      apikey: env.key,
-      Authorization: `Bearer ${env.key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ p_token: body.token || "" }),
-    cache: "no-store",
-  })
-  if (!session.ok) return NextResponse.json({ error: "Sessão do painel expirada. Entre novamente." }, { status: 401 })
+  const session = await adminRpc<boolean>("admin_session_ok", { p_token: await readAdminCookie() })
+  if (session.data !== true) return NextResponse.json({ error: "Sessão do painel expirada. Entre novamente." }, { status: 401 })
 
   try {
     const followers = await lookupFollowers(handle)

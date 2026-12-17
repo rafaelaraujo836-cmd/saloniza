@@ -1401,7 +1401,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
           <button
             className="text-sm text-accent"
             onClick={async () => {
-              if (supabase) await supabase.auth.signOut()
+              if (supabase) await supabase.auth.signOut({ scope: "local" })
               clearAccountTheme()
               applyTheme("light")
               router.replace("/login")

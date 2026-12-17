@@ -9,7 +9,6 @@ export function adminCookieOptions() {
     sameSite: "strict" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 8,
   }
 }
 
@@ -31,8 +30,9 @@ export async function adminRpc<T>(
     authorization: `Bearer ${env.key}`,
     "content-type": "application/json",
   }
-  if (gate) headers["x-admin-gate"] = gate
-  if (options?.touch === false) headers["x-admin-touch"] = "0"
+  if (!gate) return { data: null, error: "Servidor administrativo indisponível." }
+  headers["x-admin-gate"] = gate
+  headers["x-admin-touch"] = options?.touch ? "1" : "0"
   const response = await fetch(`${env.url}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers,

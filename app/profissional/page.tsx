@@ -14,7 +14,8 @@ export default function ProHomePage() {
   const [slug, setSlug] = useState("")
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(SLUG_KEY) || ""
+    let saved = ""
+    try { saved = window.localStorage.getItem(SLUG_KEY) || "" } catch { return }
     if (/^[a-z0-9-]{2,64}$/.test(saved)) router.replace(`/profissional/${saved}`)
   }, [router])
 
@@ -23,7 +24,7 @@ export default function ProHomePage() {
     const next = slug.trim().toLowerCase().match(/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)
     const value = next?.[1] || ""
     if (!/^[a-z0-9-]{2,64}$/.test(value)) return
-    window.localStorage.setItem(SLUG_KEY, value)
+    try { window.localStorage.setItem(SLUG_KEY, value) } catch { /* acesso sem armazenamento */ }
     router.push(`/profissional/${value}`)
   }
 

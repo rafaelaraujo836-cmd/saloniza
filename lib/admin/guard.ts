@@ -1,12 +1,35 @@
-const BLOCKED = new Set([
-  "admin_sign_in",
-  "admin_mfa_open",
-  "admin_mfa_finish",
-  "admin_mfa_recover",
-  "admin_mfa_pending",
-  "admin_mfa_fail",
+const allowed = new Set([
+  "admin_session_ok",
+  "admin_sign_out",
+  "admin_add_feature",
+  "admin_change_email",
+  "admin_change_password",
+  "admin_companies",
+  "admin_dashboard",
+  "admin_list_referrals",
+  "admin_mfa_status",
+  "admin_new_payments",
+  "admin_plans",
+  "admin_platform_finance",
+  "admin_platform_finance_add",
+  "admin_platform_finance_delete",
+  "admin_platform_finance_update",
+  "admin_platform_lead_add",
+  "admin_platform_lead_delete",
+  "admin_platform_leads",
+  "admin_prepare_recovery",
+  "admin_remove_feature",
+  "admin_save_plan",
+  "admin_save_settings",
+  "admin_security_events",
+  "admin_security_feed",
+  "admin_set_global_trial",
+  "admin_set_plan_feature",
+  "admin_set_require_subscription",
+  "admin_settings",
+  "admin_update_company",
 ])
 
 export function adminRpcAllowed(fn: string) {
-  return /^admin_[a-z0-9_]+$/.test(fn) && !BLOCKED.has(fn)
+  return allowed.has(fn)
 }

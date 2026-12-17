@@ -152,7 +152,8 @@ export function StaffPortal({ slug }: { slug: string }) {
 
   async function signOut() {
     const supabase = createClient()
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: "local" })
+    try { window.localStorage.removeItem("saloniza-pro-slug") } catch { /* sem armazenamento */ }
     setBoard(null)
     setDenied("")
   }

@@ -30,6 +30,13 @@ const nextConfig = {
     ]
     return [
       { source: "/:path*", headers: security },
+      ...["admin", "app", "profissional"].map(area => ({
+        source: "/" + area + "/sw.js",
+        headers: [
+          { key: "Service-Worker-Allowed", value: "/" + area },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      })),
       {
         source: "/sw.js",
         headers: [

@@ -21,7 +21,7 @@ export function AdminResetPasswordForm() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     setLinkError(params.get("erro") === "link")
-    const supabase = createClient()
+    const supabase = createClient("recovery")
     supabase.auth.getUser().then(({ data }) => {
       setReady(data.user ? "ready" : "missing")
     })
@@ -39,7 +39,7 @@ export function AdminResetPasswordForm() {
     }
     setPending(true)
     try {
-      const supabase = createClient()
+      const supabase = createClient("recovery")
       const { data: userData, error: userError } = await supabase.auth.getUser()
       if (userError || !userData.user?.email) {
         setReady("missing")
@@ -47,7 +47,7 @@ export function AdminResetPasswordForm() {
       }
       const { error } = await supabase.rpc("admin_set_recovered_password", { p_password: password })
       if (error) throw new Error(error.message.replace(/^.*ERROR:\s*/, "").replace(/\n.*$/, ""))
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: "local" })
       toast.success("Senha do administrador alterada.")
       router.replace("/admin")
       router.refresh()

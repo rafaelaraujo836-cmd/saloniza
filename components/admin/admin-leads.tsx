@@ -60,7 +60,7 @@ export function AdminLeadsPage({ token, onExpired, query }: { token: string; onE
       const response = await fetch("/api/admin/instagram", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, handle }),
+        body: JSON.stringify({ handle }),
       })
       const body = (await response.json()) as { followers?: number; error?: string }
       if (!response.ok || typeof body.followers !== "number") {

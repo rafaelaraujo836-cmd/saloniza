@@ -74,7 +74,6 @@ type Company = {
 type Feature = { id: string; label: string }
 
 const NOTICE_MS = 40_000
-const ADMIN_SEEN_KEY = "admin-notifications-seen"
 
 const searchPlaceholders: Record<PageId, string> = {
   home: "Buscar pagamentos...",
@@ -247,10 +246,36 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!token) return
+    let last = 0
+    function activity(event: Event) {
+      if (!event.isTrusted || document.hidden || Date.now() - last < 15000) return
+      last = Date.now()
+      void fetch("/api/admin/session", { method: "PATCH" }).then(r => {
+        if (r.status === 401) setToken("")
+      }).catch(() => setToken(""))
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload()
+    }
+    const events = ["pointerdown", "keydown", "wheel", "touchmove"]
+    events.forEach(name => window.addEventListener(name, activity, { passive: true }))
+    window.addEventListener("pageshow", restore)
+    return () => {
+      events.forEach(name => window.removeEventListener(name, activity))
+      window.removeEventListener("pageshow", restore)
+    }
+  }, [token])
+
   function signOut() {
     setToken("")
     clearAdminToken()
-    void fetch("/api/admin/session", { method: "DELETE", credentials: "same-origin" }).catch(() => undefined)
+    setFeed([])
+    setPaymentNotices([])
+    void fetch("/api/admin/session", { method: "DELETE", credentials: "same-origin" })
+      .then(r => { if (!r.ok) throw new Error() })
+      .catch(() => toast.error("Não foi possível confirmar a saída. Reconecte e tente novamente."))
   }
 
   useEffect(() => {
@@ -480,13 +505,12 @@ function AdminNotifications({
   const unread = items.filter((item) => !seenAt || item.at > seenAt).length
 
   useEffect(() => {
-    setSeenAt(localStorage.getItem(ADMIN_SEEN_KEY) || "")
+    setSeenAt("")
   }, [])
 
   useEffect(() => {
     if (!open) return
     const now = new Date().toISOString()
-    localStorage.setItem(ADMIN_SEEN_KEY, now)
     setSeenAt(now)
     function onPointerDown(event: MouseEvent) {
       if (!panelRef.current?.contains(event.target as Node)) setOpen(false)
@@ -614,7 +638,7 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
     setPending(true)
     try {
       await adminCall("admin_prepare_recovery", { p_email: trimmedEmail })
-      const supabase = createClient()
+      const supabase = createClient("recovery")
       const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
         redirectTo: `${window.location.origin}/auth/callback?next=/admin/redefinir-senha`,
       })

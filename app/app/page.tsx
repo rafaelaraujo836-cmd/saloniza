@@ -1,3 +1,4 @@
+import { LoginForm } from "@/components/auth/login-form"
 import { redirect } from "next/navigation"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { SalonProvider } from "@/components/salon/salon-provider"
@@ -11,7 +12,7 @@ export default async function SalonAppPage({
 }) {
   const supabase = await createSupabaseServer("owner")
   const user = supabase ? (await supabase.auth.getUser()).data.user : null
-  if (!supabase || !user) redirect("/login?voltar=/app")
+  if (!supabase || !user) return <LoginForm />
 
   const { data: staffSlug } = await supabase.rpc("staff_portal_home")
   if (typeof staffSlug === "string" && /^[a-z0-9]+$/.test(staffSlug)) redirect(`/profissional/${staffSlug}`)

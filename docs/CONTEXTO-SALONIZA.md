@@ -1,6 +1,14 @@
 # Continuidade da Saloniza
 
-## Ponto de retomada
+## Etapa 1 — sessões e aplicativos
+
+Commit local de preservação 583eeaa. Migrações admin_session_lifetime e admin_session_validation aplicadas apenas em saloniza-testes após ensaio com reversão. A chave ADMIN_SESSION_GATE é sensível e exclusiva do Preview desta branch. O hash correspondente foi cadastrado no banco isolado durante a aplicação, fora do Git. Sem esse vínculo a autenticação falha fechada. Não aplicar automaticamente em outro ambiente. Para reverter, usar os scripts em supabase/rollback na ordem validation e lifetime e retornar o servidor à versão compatível. Preservar as cópias privadas das funções.
+
+A versão anterior permitia salvar a sessão. A causa do relato em celular segue sem confirmação. Agora o cookie administrativo é HttpOnly, Strict e Secure em produção do Next.js. Somente atividade explícita renova o prazo de 15 minutos, limitado a 8 horas. TOTP depende de confirmar o aplicativo e um código de recuperação. Não foi ativado na conta existente. O teste tests/admin-session.integration.sql é exclusivo do ambiente isolado e encerra com rollback.
+
+Manifestos, ícones, escopos e sessões separados em /admin, /app e /profissional. A raiz exibe a landing. Validar instalação física no Android e iOS, e entrega real do e-mail de recuperação antes do lançamento.
+
+## Histórico anterior à etapa 1
 
 Após git fetch, a branch local seguranca-lancamento e sua referência no GitHub apontavam para d55257f, 11 commits à frente de main (8fa10a3). A Vercel indicava READY para o Preview d55257f e a produção 8fa10a3. Conferir novamente antes de publicar. O estado dos deploys não comprova quais migrações ou serviços externos estão ativos.
 

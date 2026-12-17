@@ -21,6 +21,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
+  const path = request.nextUrl.pathname
+  if (path.startsWith("/api/admin/") || path === "/admin" || path.startsWith("/admin/")) {
+    if (request.method !== "GET" && request.method !== "HEAD" &&
+      ((request.headers.has("origin") && request.headers.get("origin") !== request.nextUrl.origin) ||
+       (request.method === "POST" && !request.headers.get("content-type")?.startsWith("application/json")))) {
+      return NextResponse.json({ error: "Pedido inválido." }, { status: 403, headers: { "cache-control": "no-store" } })
+    }
+    const response = NextResponse.next()
+    response.headers.set("cache-control", "no-store, private")
+    return response
+  }
   const env = getSupabaseEnv()
   if (!env) return NextResponse.next()
 
@@ -43,6 +54,7 @@ export async function proxy(request: NextRequest) {
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+        requestHeaders.set("cookie", request.cookies.toString())
         supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } })
         cookiesToSet.forEach(({ name, value, options }) => {
           supabaseResponse.cookies.set(name, value, options)
@@ -77,7 +89,7 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/pwa/") ||
     request.nextUrl.pathname === "/manifest.webmanifest"
 
-  const isOpen = isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi
+  const isOpen = request.nextUrl.pathname === "/app" || isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi
   if (!data?.claims && !isOpen) {
     const url = request.nextUrl.clone()
     const fromApp = request.nextUrl.pathname === "/app" || request.nextUrl.pathname.startsWith("/app/")
@@ -89,7 +101,7 @@ export async function proxy(request: NextRequest) {
   const assurance = (data?.claims as { aal?: string } | undefined)?.aal
   const secondFactor = assurance === "aal1" && await requiresSecondFactor(supabase)
 
-  if (secondFactor && !isLogin && (isLanding || !isOpen)) {
+  if (secondFactor && !isLogin && (request.nextUrl.pathname === "/app" || !isOpen)) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
     url.search = "etapa=mfa"

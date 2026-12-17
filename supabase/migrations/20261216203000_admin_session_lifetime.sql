@@ -2,15 +2,24 @@
 -- sem "manter conectado". O segundo fator só fica obrigatório depois
 -- que um código de recuperação for conferido. Não apaga dados.
 
+-- Save only function definitions, never passwords, sessions or MFA material.
+create table private.admin_before_lifetime as
+select oid::regprocedure::text as signature, pg_get_functiondef(oid) as definition
+from pg_proc where pronamespace = 'public'::regnamespace and proname in
+('audit_platform_admin','admin_require','admin_sign_in','admin_sign_out',
+ 'admin_mfa_commit','admin_mfa_disable','admin_mfa_finish','admin_mfa_recover',
+ 'admin_mfa_open','admin_mfa_fail');
+revoke all on private.admin_before_lifetime from public, anon, authenticated;
+
 alter table public.platform_admin_sessions
   add column if not exists created_at timestamptz not null default now(),
   add column if not exists last_seen_at timestamptz not null default now();
 
-update public.platform_admin_sessions
-set expires_at = least(expires_at, coalesce(created_at, now()) + interval '8 hours');
 
 alter table public.platform_admin_mfa
   add column if not exists recovery_confirmed boolean not null default false;
+
+update public.platform_admin_mfa set recovery_confirmed = true where enabled;
 
 create table if not exists private.admin_gate (
   id integer primary key default 1 check (id = 1),
@@ -57,6 +66,7 @@ as $$
 begin
   if new.password_hash is distinct from old.password_hash then
     delete from public.platform_admin_sessions where admin_id = new.id;
+    delete from public.platform_admin_mfa_challenges where admin_id = new.id;
     perform private.record_security_event('admin', new.id::text, null, 'admin_password_change', 'ok', null);
   end if;
   if lower(new.email) is distinct from lower(old.email) then
@@ -77,9 +87,9 @@ declare
   v_hash text;
   v_created timestamptz;
   v_seen timestamptz;
-  v_touch text := '1';
+  v_touch text := '0';
 begin
-  if not private.admin_gate_ok(false) then
+  if not private.admin_gate_ok(true) then
     raise exception 'Sessão do painel expirada. Entre novamente.';
   end if;
   if coalesce(p_token, '') = '' then
@@ -95,8 +105,8 @@ begin
       or (s.token_hash is null and s.token = p_token)
     );
   if v_admin is null
-     or v_created < now() - interval '8 hours'
-     or v_seen < now() - interval '15 minutes' then
+     or v_created <= now() - interval '8 hours'
+     or v_seen <= now() - interval '15 minutes' then
     delete from public.platform_admin_sessions
     where token_hash = v_hash
        or (token_hash is null and token = p_token);
@@ -106,9 +116,9 @@ begin
     raise exception 'Sessão do painel expirada. Entre novamente.';
   end if;
   begin
-    v_touch := coalesce((current_setting('request.headers', true)::json)->>'x-admin-touch', '1');
+    v_touch := coalesce((current_setting('request.headers', true)::json)->>'x-admin-touch', '0');
   exception when others then
-    v_touch := '1';
+    v_touch := '0';
   end;
   if v_touch is distinct from '0' then
     update public.platform_admin_sessions
@@ -135,7 +145,7 @@ declare
   v_challenge uuid;
   v_known text;
 begin
-  if not private.admin_gate_ok(false) then
+  if not private.admin_gate_ok(true) then
     return 'invalid';
   end if;
 
@@ -218,7 +228,7 @@ declare
   v_hash text;
   v_admin uuid;
 begin
-  if not private.admin_gate_ok(false) or coalesce(p_token, '') = '' then
+  if not private.admin_gate_ok(true) or coalesce(p_token, '') = '' then
     return;
   end if;
   v_hash := encode(digest(convert_to(p_token, 'UTF8'), 'sha256'), 'hex');
@@ -244,6 +254,9 @@ declare
   v_hash text;
 begin
   v_admin := public.admin_require(p_token);
+  if exists (select 1 from public.platform_admin_mfa where admin_id = v_admin and enabled for update) then
+    raise exception 'Segundo fator já ativo.';
+  end if;
   select pending_ciphertext into v_pending
   from public.platform_admin_mfa
   where admin_id = v_admin
@@ -296,10 +309,12 @@ begin
       recovery_confirmed = true,
       updated_at = now()
   where admin_id = v_admin
-    and secret_ciphertext is not null;
+    and secret_ciphertext is not null and not enabled;
   if not found then
     raise exception 'Comece de novo a configuração.';
   end if;
+  delete from public.platform_admin_sessions where admin_id = v_admin
+    and token_hash is distinct from encode(extensions.digest(convert_to(p_token,'UTF8'),'sha256'),'hex');
   perform private.record_security_event('admin', v_admin::text, null, 'admin_mfa_enabled', 'ok', null);
   return true;
 end;

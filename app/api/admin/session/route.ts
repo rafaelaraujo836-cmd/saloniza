@@ -15,6 +15,12 @@ export async function GET() {
   return response
 }
 
+export async function PATCH() {
+  const token = await readAdminCookie()
+  const valid = token && (await adminRpc<boolean>("admin_session_ok", { p_token: token }, { touch: true })).data
+  return noStore({ authenticated: !!valid }, valid ? 200 : 401)
+}
+
 export async function POST(request: Request) {
   let body: { email?: unknown; password?: unknown }
   try {
@@ -27,7 +33,7 @@ export async function POST(request: Request) {
     p_password: String(body.password || ""),
     p_remember: false,
   })
-  if (result.error) return noStore({ error: result.error }, 400)
+  if (result.error) return noStore({ error: "Acesso indisponível. Aguarde e tente novamente." }, 429)
   const value = result.data || ""
   if (isAdminMfaChallenge(value)) {
     return noStore({ challenge: value.slice(4) })
@@ -45,7 +51,9 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const token = await readAdminCookie()
-  if (token) await adminRpc("admin_sign_out", { p_token: token })
+  if (token && (await adminRpc("admin_sign_out", { p_token: token })).error) {
+    return noStore({ error: "Falha ao encerrar sessão." }, 503)
+  }
   const response = noStore({ ok: true })
   response.cookies.set(ADMIN_COOKIE, "", { ...adminCookieOptions(), maxAge: 0 })
   return response
