@@ -88,7 +88,8 @@ export function FinanceReportsCard() {
       ["Despesas variáveis", csvMoney(period.variableExpenses)],
       ["Despesas fixas", csvMoney(period.fixedExpenses)],
       ["Salários do período", csvMoney(period.salaries)],
-      ["Comissões", csvMoney(period.commissions)],
+      ["Comissões geradas", csvMoney(period.commissions)],
+      ["Comissões pagas", csvMoney(period.commissionsPaid)],
       ["Custo de produtos", csvMoney(period.productCost)],
     ])
   }
@@ -161,7 +162,7 @@ export function FinanceReportsCard() {
         String(item.percent).replace(".", ","),
         csvMoney(item.amount),
       ])
-    save("comissoes", ["Data", "Profissional", "Serviço", "Base (R$)", "Porcentagem", "Comissão (R$)"], rows)
+    save("comissoes", ["Data", "Profissional", "Serviço", "Base (R$)", "Porcentagem", "Comissão (R$)", "Situação"], rows)
   }
 
   function exportClients() {
@@ -189,7 +190,7 @@ export function FinanceReportsCard() {
     { title: "Agendamentos", detail: "Data, horário, cliente, serviço, profissional e situação do pagamento.", run: exportAppointments },
     { title: "Pagamentos", detail: "Serviços que já foram pagos no período.", run: exportPayments },
     { title: "Lançamentos", detail: "Entradas e saídas avulsas e fixas que caem no período.", run: exportLedger },
-    { title: "Comissões", detail: "Quanto cada profissional recebeu de comissão no período.", run: exportCommissions },
+    { title: "Comissões", detail: "Comissões geradas, pagas e estornadas no período.", run: exportCommissions },
     { title: "Clientes", detail: "A lista completa, sem filtro de data.", run: exportClients },
     ...(access.products ? [{ title: "Vendas de produtos", detail: "Produtos vendidos no período.", run: exportProducts }] : []),
   ]

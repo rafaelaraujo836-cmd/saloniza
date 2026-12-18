@@ -10,7 +10,7 @@ export type FinancePeriodInput = {
   incomes: { amount: number; received_at: string }[]
   recurringIncomes: RecurringExpense[]
   employees: { pay_type: string; salary: number }[]
-  commissions: { amount: number; earned_at: string }[]
+  commissions: { amount: number; earned_at: string; settled_on?: string | null; reversed_at?: string | null }[]
   products: Product[]
   productSales: ProductSale[]
   productStock: ProductStockEntry[]
@@ -27,6 +27,7 @@ export type FinancePeriod = {
   variableExpenses: number
   fixedExpenses: number
   salaries: number
+  commissionsPaid: number
   commissions: number
   productCost: number
   outgoing: number
@@ -56,8 +57,10 @@ export function financePeriod(input: FinancePeriodInput): FinancePeriod {
     input.days,
   )
   const commissions = sum(
-    input.commissions.filter((item) => inRange(String(item.earned_at).slice(0, 10), input.start, input.end)),
+    input.commissions.filter((item) => !item.reversed_at && inRange(String(item.earned_at).slice(0, 10), input.start, input.end)),
   )
+  const commissionsPaid = sum(input.commissions.filter(item =>
+    item.settled_on && inRange(item.settled_on, input.start, input.end)))
   const billing = receivedServices + product.revenue + otherIncome
   const outgoing = variableExpenses + fixedExpenses + salaries + commissions + product.cost
   const result = receivedServices + otherIncome + product.profitEffect - variableExpenses - fixedExpenses - salaries - commissions
@@ -70,9 +73,10 @@ export function financePeriod(input: FinancePeriodInput): FinancePeriod {
     fixedExpenses,
     salaries,
     commissions,
+    commissionsPaid,
     productCost: product.cost,
     outgoing,
     result,
-    cashBalance: billing - outgoing,
+    cashBalance: billing - outgoing + commissions - commissionsPaid,
   }
 }

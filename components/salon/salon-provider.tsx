@@ -4,10 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useRouter } from "next/navigation"
 import type { SupabaseClient, User } from "@supabase/supabase-js"
 import { isPastStart, isSlotFree, normalizeDayHours } from "@/lib/booking"
-import { commissionShare } from "@/lib/commission"
 import { planAccessFromFeatures, planLabel, parseCatalog, type AccountBlock, type CatalogPlan, type PlatformSupport } from "@/lib/plan-access"
 import type { SubscriptionPlanId } from "@/lib/subscription-plans"
-import { attendedEmployeeId } from "@/lib/service-staff"
 import { sanitizeImageFile } from "@/lib/security/image"
 import { stageSupabasePhoto } from "@/lib/stage-photo"
 import { createClient } from "@/lib/supabase/client"
@@ -474,7 +472,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       commission_percent: row.commission_percent == null ? null : asNumber(row.commission_percent),
       email: row.email || null,
       portal_slug: row.portal_slug || null,
-      portal_enabled: row.portal_enabled, portal_agenda: row.portal_agenda,
+      payout_cycle: row.payout_cycle, portal_enabled: row.portal_enabled, portal_agenda: row.portal_agenda,
       portal_phone: row.portal_phone, portal_commissions: row.portal_commissions,
       role: row.role === "manager" || row.role === "sub_manager" || row.role === "moderator" || row.role === "apprentice" ? row.role : "employee",
       character_id: /^(0[1-9]|1[0-2])$/.test(row.character_id || "") ? row.character_id : "01",
@@ -1034,54 +1032,11 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
         await refresh()
       },
       async settleAppointmentPayment(id, paid) {
-        const { supabase: client, user: current } = await requireClient()
-        const appointment = appointments.find((item) => item.id === id)
-        if (!appointment) throw new Error("Agendamento não encontrado.")
-        let employeeName: string | null = null
-        let commissionAmount: number | null = null
-        if (paid) {
-          const service = services.find((item) => item.id === appointment.service_id)
-          const { error: payError } = await client.from("client_payments").insert({
-            owner_id: current.id,
-            client_id: appointment.client_id,
-            service_id: appointment.service_id,
-            service_name: appointment.service_name,
-            amount: service?.price ?? 0,
-            paid_at: appointment.scheduled_at,
-            appointment_id: appointment.id,
-          })
-          if (payError && payError.code !== "23505") throw new Error(supabaseErrorMessage(payError))
-          const { error: listError } = await client.from("clients").update({ listed: true }).eq("id", appointment.client_id)
-          if (listError) throw new Error(supabaseErrorMessage(listError))
-          const employee = employees.find((item) => item.id === attendedEmployeeId(appointment, service))
-          employeeName = employee?.name || null
-          const baseAmount = service?.price ?? 0
-          const share = commissionShare(employee, service, baseAmount)
-          if (employee && share) {
-            const { error: commissionError } = await client.from("employee_commissions").insert({
-              owner_id: current.id,
-              employee_id: employee.id,
-              appointment_id: appointment.id,
-              service_name: appointment.service_name,
-              base_amount: baseAmount,
-              percent: share.percent,
-              amount: share.amount,
-              earned_at: appointment.scheduled_at,
-            })
-            if (commissionError && commissionError.code !== "23505") throw new Error(supabaseErrorMessage(commissionError))
-            commissionAmount = share.amount
-          }
-        }
-        const { error: statusError } = await client
-          .from("service_appointments")
-          .update({
-            payment_status: paid ? "paid" : "unpaid",
-            ...(paid && salon.completion_rule !== "manual" ? { visit_status: "completed" } : {}),
-          })
-          .eq("id", appointment.id)
-        if (statusError) throw new Error(supabaseErrorMessage(statusError))
+        const { supabase: client } = await requireClient()
+        const { data, error } = await client.rpc("confirm_appointment", { p_id: id, p_paid: paid })
+        if (error) throw new Error(supabaseErrorMessage(error))
         await refresh()
-        return { employeeName, commissionAmount }
+        return { employeeName: data?.employeeName ?? null, commissionAmount: data?.commissionAmount ?? null }
       },
       async deletePayment(id) {
         const { supabase: client } = await requireClient()

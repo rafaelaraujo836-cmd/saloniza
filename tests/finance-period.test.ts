@@ -46,6 +46,7 @@ test("o período soma o que foi recebido e o que foi lançado, sem duplicar a de
   assert.equal(period.commissions, 15)
   assert.equal(period.productCost, 20)
   assert.equal(period.outgoing, 455)
-  assert.equal(period.cashBalance, 150 - 455)
+  assert.equal(period.commissionsPaid, 0)
+  assert.equal(period.cashBalance, 150 - 455 + 15)
   assert.equal(period.result, 100 + 20 + 30 - 20 - 40 - 80 - 300 - 15)
 })

@@ -93,6 +93,7 @@ export type Employee = {
   photo_url: string | null
   email: string | null
   portal_slug: string | null
+  payout_cycle?: string
   portal_enabled?: boolean
   portal_agenda?: boolean
   portal_phone?: boolean
@@ -229,6 +230,8 @@ export type ServiceAppointment = {
 }
 
 export type EmployeeCommission = {
+  settled_on?: string | null
+  reversed_at?: string | null
   id: string
   owner_id: string
   employee_id: string

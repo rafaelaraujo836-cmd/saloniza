@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { Trash2 } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
 import { DateInput } from "@/components/salon/date-input"
 import { FinanceReportsCard } from "@/components/dashboard/sections/reports"
@@ -116,7 +117,7 @@ export function FinanceSection() {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Faturamento: serviços recebidos, produtos que contam e outras entradas. Gastos: despesas variáveis {formatBRL(month.variableExpenses)}, fixas {formatBRL(month.fixedExpenses)}, salários, comissões e custo de produtos. Saldo de caixa {formatBRL(month.cashBalance)}. Não é lucro líquido.
+        Faturamento: serviços recebidos, produtos que contam e outras entradas. Gastos: despesas variáveis {formatBRL(month.variableExpenses)}, fixas {formatBRL(month.fixedExpenses)}, salários, comissões e custo de produtos. Comissões pagas {formatBRL(month.commissionsPaid)}. Caixa estimado {formatBRL(month.cashBalance)}. Não é lucro líquido.
       </p>
       <div className="flex justify-end">
         <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setReportOpen(true)}>
@@ -278,12 +279,25 @@ function PaymentMethods({ monthStart, monthEnd }: { monthStart: string; monthEnd
 }
 
 function CommissionList({ monthStart, monthEnd }: { monthStart: string; monthEnd: string }) {
-  const { commissions, employees } = useSalon()
+  const { commissions, employees, reload } = useSalon()
+  const [busy,setBusy] = useState(false)
+  async function settle(ids: string[]) {
+    if (busy || !confirm("Registrar o pagamento de " + ids.length + " comissão(ões)? Nenhuma transferência será realizada.")) return
+    setBusy(true)
+    try {
+      const {data,error} = await createClient().rpc("settle_commissions", { p_ids: ids })
+      if (error) return void toast.error("Não foi possível registrar o acerto.")
+      toast.success(String(data) + " comissão(ões) atualizada(s).")
+      await reload()
+    } finally { setBusy(false) }
+  }
   const rows = commissions.filter((item) => inRange(String(item.earned_at).slice(0, 10), monthStart, monthEnd))
   if (rows.length === 0) return null
-  const total = rows.reduce((sum, item) => sum + item.amount, 0)
+  const pending = rows.filter(item=>!item.settled_on && !item.reversed_at)
+  const total = rows.filter(item=>!item.reversed_at).reduce((sum,item)=>sum+item.amount,0)
   return (
     <section className="rounded-xl border border-border bg-card p-5">
+      {pending.length > 0 && <Button className="mb-3" variant="outline" disabled={busy} onClick={()=>settle(pending.map(item=>item.id))}>Acertar pendentes · {formatBRL(pending.reduce((n,c)=>n+c.amount,0))}</Button>}
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">Comissões do mês</h3>
         <span className="text-sm font-semibold">{formatBRL(total)}</span>
@@ -293,6 +307,7 @@ function CommissionList({ monthStart, monthEnd }: { monthStart: string; monthEnd
           <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg bg-secondary/40 px-3 py-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{employees.find((employee) => employee.id === item.employee_id)?.name || "Profissional"}</p>
+              <p className="text-xs">{item.reversed_at ? (item.settled_on ? "Estornada após acerto · revisar" : "Estornada") : item.settled_on ? "Paga em " + formatShortDate(item.settled_on) : <Button size="sm" variant="outline" disabled={busy} onClick={()=>settle([item.id])}>Registrar acerto</Button>}</p>
               <p className="text-xs text-muted-foreground">{item.service_name} · {formatShortDate(String(item.earned_at).slice(0, 10))}</p>
             </div>
             <span className="text-sm font-semibold">{formatBRL(item.amount)}</span>

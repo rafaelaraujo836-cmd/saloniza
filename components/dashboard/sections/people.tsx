@@ -25,7 +25,7 @@ import type { Client, Employee, EmployeeCommission } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients" | "both" }) {
-  const { salon, employees, clients, services, payments, appointments, commissions, search, access } = useSalon()
+  const { salon, employees, clients, services, payments, appointments, commissions, search, access, reload } = useSalon()
   const listedClients = clients.filter((client) => client.listed).length
   const [tab, setTab] = useState(mode === "clients" ? "clients" : "employees")
   const [employeeOpen, setEmployeeOpen] = useState<Employee | "new" | null>(null)
@@ -141,6 +141,13 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
                       {skills.length > 3 ? <Badge variant="outline">+{skills.length - 3}</Badge> : null}
                     </div>
                     </button>
+                    <label className="mt-3 grid gap-1 text-xs">Periodicidade dos acertos
+                      <select className="rounded-md border bg-background p-2" value={employee.payout_cycle || "monthly"} onChange={async e => {
+                        const {error} = await createClient().from("employees").update({payout_cycle:e.target.value}).eq("id",employee.id)
+                        if (error) toast.error("Não foi possível salvar.")
+                        else await reload()
+                      }}><option value="daily">Diária</option><option value="weekly">Semanal</option><option value="fortnightly">Quinzenal</option><option value="monthly">Mensal</option></select>
+                    </label>
                     {employee.portal_slug && employee.email ? (
                       <><ProAccess person={employee} /><button
                         type="button"
@@ -419,7 +426,7 @@ function EmployeeDialog({ target, onOpenChange }: { target: Employee | "new" | n
           existingPhoto={editing?.photo_url || null}
           startedAt={editing?.created_at || null}
           skills={skills.map((skill) => skill.name)}
-          commissions={editing ? commissions.filter((item) => item.employee_id === editing.id) : []}
+          commissions={editing ? commissions.filter((item) => !item.reversed_at && item.employee_id === editing.id) : []}
           pending={pending}
           canDelete={Boolean(editing)}
           onName={setName}

@@ -212,7 +212,7 @@ export async function createSubscriptionCheckout(supabase: SupabaseClient, plan:
       if (invoice?.invoiceUrl && Number(invoice.value) === price) return { url: invoice.invoiceUrl }
       throw new Error("Confira a fatura pendente.")
     } catch {
-      // Create a new charge when the previous one can no longer be opened.
+      throw new Error("A fatura anterior não pôde ser validada. Atualize a página antes de tentar novamente.")
     }
   } else if (salon.asaas_pending_subscription_id) {
     throw new Error("Há uma assinatura pendente de outro plano. Cancele a anterior antes de continuar.")
