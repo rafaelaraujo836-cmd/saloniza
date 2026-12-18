@@ -1,5 +1,6 @@
 "use client"
 
+import { OwnerSecurityCard } from "@/components/salon/owner-security"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { BrandLogo } from "@/components/brand-logo"
@@ -31,7 +32,7 @@ type Board = {
   role?: string
   character_id?: string
   appointments: BoardAppointment[]
-  commissions: { id: string; service: string; date: string; amount: number }[]
+  commissions: { id: string; service: string; date: string; amount: number; settled_on?: string | null }[]
   blocked?: string | null
 }
 
@@ -44,6 +45,7 @@ export function StaffPortal({ slug }: { slug: string }) {
   const [pending, setPending] = useState(false)
   const [googlePending, setGooglePending] = useState(false)
   const [board, setBoard] = useState<Board | null>(null)
+  const [factor,setFactor] = useState("")
   const [denied, setDenied] = useState("")
 
   useEffect(() => {
@@ -71,6 +73,16 @@ export function StaffPortal({ slug }: { slug: string }) {
 
   async function openBoard() {
     const supabase = createClient()
+    const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (assurance.error) return void setDenied("Não foi possível verificar a sessão.")
+    if (assurance.data.nextLevel === "aal2" && assurance.data.currentLevel !== "aal2") {
+      const factors = await supabase.auth.mfa.listFactors()
+      const id = factors.data?.totp[0]?.id
+      if (!id) return void setDenied("Verifique o autenticador cadastrado.")
+      setFactor(id)
+      return
+    }
+    setFactor("")
     const claimed = await supabase.rpc("accept_pro_invite", { p_slug: slug, p_code: localStorage.getItem("pro-invite-" + slug) })
     if (claimed.error || claimed.data !== true) {
       setDenied("Abra o convite mais recente com o e-mail cadastrado pelo salão. O convite inicial vale 24 horas.")
@@ -164,6 +176,17 @@ export function StaffPortal({ slug }: { slug: string }) {
     setDenied("")
   }
 
+  if (factor) return <Shell><form className="space-y-4" onSubmit={async e=>{
+    e.preventDefault()
+    const code = String(new FormData(e.currentTarget).get("code") || "")
+    setPending(true)
+    try {
+      const {error} = await createClient().auth.mfa.challengeAndVerify({factorId:factor,code})
+      if (error) toast.error("Código inválido.")
+      else await openBoard()
+    } finally { setPending(false) }
+  }}><label>Código do autenticador<Input name="code" autoComplete="one-time-code" inputMode="numeric" required pattern="[0-9]{6}" /></label>
+    <Button disabled={pending}>Confirmar</Button><Button type="button" variant="ghost" onClick={()=>{setFactor("");void signOut()}}>Sair</Button></form></Shell>
   if (intro === undefined) {
     return <Shell><p className="text-sm text-muted-foreground">Abrindo o acesso...</p></Shell>
   }
@@ -252,6 +275,7 @@ export function StaffPortal({ slug }: { slug: string }) {
               })}
             </div>
           </section>
+          <details><summary className="cursor-pointer text-sm">Segurança da conta</summary><OwnerSecurityCard /></details>
           {board.role === "apprentice" ? null : (
           <section className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between gap-3">
@@ -266,7 +290,7 @@ export function StaffPortal({ slug }: { slug: string }) {
                     <p className="text-sm font-medium">{item.service}</p>
                     <p className="text-xs text-muted-foreground">{formatShortDate(String(item.date).slice(0, 10))}</p>
                   </div>
-                  <span className="text-sm font-semibold">{formatBRL(Number(item.amount))}</span>
+                  <span className="text-sm font-semibold">{formatBRL(Number(item.amount))} · {item.settled_on ? "Paga" : "Pendente"}</span>
                 </div>
               ))}
             </div>

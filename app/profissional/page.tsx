@@ -1,6 +1,7 @@
 "use client"
 
 import { FormEvent, useEffect, useState } from "react"
+import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { InstallSalonizaButton } from "@/components/pwa/install-saloniza"
 import { Button } from "@/components/ui/button"
@@ -17,6 +18,9 @@ export default function ProHomePage() {
     let saved = ""
     try { saved = window.localStorage.getItem(SLUG_KEY) || "" } catch { return }
     if (/^[a-z0-9-]{2,64}$/.test(saved)) router.replace(`/profissional/${saved}`)
+    else void createClient("staff").rpc("staff_portal_home").then(({data}) => {
+      if (typeof data === "string" && /^[a-z0-9-]{2,64}$/.test(data)) router.replace("/profissional/" + data)
+    })
   }, [router])
 
   function open(event: FormEvent) {

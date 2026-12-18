@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
     && assurance.data?.nextLevel === "aal2"
     && !destination.startsWith("/redefinir-senha")
     && !destination.startsWith("/admin/redefinir-senha")
-  if (!needsFactor) return success
+  if (!needsFactor || profile === "staff") return success
   const plan = new URL(destination, request.nextUrl.origin).searchParams.get("plano")
   const pending = redirectTo(request, "/login?etapa=mfa" + (plan ? "&plano=" + encodeURIComponent(plan) : ""))
   success.cookies.getAll().forEach((cookie) => pending.cookies.set(cookie))

@@ -154,16 +154,16 @@ export function SubscriptionSection() {
         <div className="bg-card border border-border rounded-xl px-5 py-3 text-center text-sm text-muted-foreground">
           Plano ativo:{" "}
           <span className="font-semibold text-foreground">
-            {source.find((p) => p.id === salon.subscription_plan)?.name}
+            {source.find((p) => p.id === (salon.demo || salon.subscription_plan))?.name || "Contrato anterior"}
           </span>
         </div>
         <Button type="button" size="lg" className="w-full" onClick={continueCheckout} disabled={pending || confirming || cancelling}>
           {pending ? "Abrindo fatura..." : salon.demo ? "Simular pagamento" : "Confirmar e ir ao pagamento"}
         </Button>
-        <Button type="button" size="lg" variant="outline" className="w-full" onClick={confirmPayment} disabled={pending || confirming || cancelling}>
+        {!salon.demo && <Button type="button" size="lg" variant="outline" className="w-full" onClick={confirmPayment} disabled={pending || confirming || cancelling}>
           {confirming ? "Conferindo..." : "Confirmar pagamento"}
-        </Button>
-        {planCancelled ? (
+        </Button>}
+        {salon.demo ? null : planCancelled ? (
           <p className="text-center text-sm text-muted-foreground">
             Plano cancelado. A cobrança mensal parou e os dados do salão continuam salvos. Escolha um plano acima para assinar de novo.
           </p>

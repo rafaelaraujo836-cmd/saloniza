@@ -160,7 +160,7 @@ export function FinanceReportsCard() {
         item.service_name,
         csvMoney(item.base_amount),
         String(item.percent).replace(".", ","),
-        csvMoney(item.amount),
+        csvMoney(item.amount), item.reversed_at ? "Estornada" : item.settled_on ? "Paga" : "Pendente",
       ])
     save("comissoes", ["Data", "Profissional", "Serviço", "Base (R$)", "Porcentagem", "Comissão (R$)", "Situação"], rows)
   }

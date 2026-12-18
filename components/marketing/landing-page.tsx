@@ -71,7 +71,7 @@ const faqs = [
   { q: "Meus clientes conseguem agendar pela internet?", a: "Sim. Cada estabelecimento tem um link exclusivo. A cliente escolhe o serviço, a profissional e um horário livre, e o horário entra na agenda." },
   { q: "Como funciona a integração com o WhatsApp?", a: "Não é chatbot nem atendimento automático de conversas. Nos planos com essa integração, o estabelecimento configura a própria API do WhatsApp Business. Com o modelo aprovado, a Saloniza envia a confirmação do agendamento e os lembretes de 24 horas e de 1 hora." },
   { q: "Qual a diferença entre os planos?", a: "" },
-  { q: "Como funciona a contratação e o cancelamento?", a: "Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. Não há cobrança nesse período. Apagar o estabelecimento e criar outro não recomeça esse prazo. Depois, a cobrança é mensal, pela Asaas, com Pix, boleto ou cartão, e só começa se você escolher um plano. O plano vale depois que o pagamento é confirmado. Em Assinatura, o cancelamento interrompe a cobrança e os dados do estabelecimento continuam salvos." },
+  { q: "Como funciona a contratação e o cancelamento?", a: "Experimente os recursos Business por 7 dias grátis a partir do cadastro do seu primeiro estabelecimento. Não há cobrança nesse período. Apagar o estabelecimento e criar outro não recomeça esse prazo. Depois, a cobrança é mensal, pela Asaas, com Pix, boleto ou cartão, e só começa se você escolher um plano. O plano vale depois que o pagamento é confirmado. Em Assinatura, o cancelamento interrompe a cobrança e os dados do estabelecimento continuam salvos." },
 ]
 
 export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
@@ -254,11 +254,11 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
             <div className="max-w-2xl">
               <h2 className="text-3xl font-semibold">Uma gestão profissional por menos do que você imagina.</h2>
               <p className="mt-3 text-muted-foreground">
-                Escolha o plano ideal para o momento do seu negócio e tenha mais organização, controle e praticidade. Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. A cobrança mensal só começa se você escolher um plano.
+                Escolha o plano ideal para o momento do seu negócio e tenha mais organização, controle e praticidade. Experimente os recursos Business por 7 dias grátis a partir do cadastro do seu primeiro estabelecimento. Não há cobrança automática. Recriar o estabelecimento não reinicia o teste.
               </p>
             </div>
             <div className="mt-8 grid gap-4 lg:grid-cols-3">
-              {!plans.length && <p role="status">Planos indisponíveis no momento. <a href="/#planos" className="underline">Tentar novamente</a></p>}
+              {!plans.length && <p role="status">Planos indisponíveis no momento. <button className="underline" onClick={()=>window.location.reload()}>Tentar novamente</button></p>}
               {plans.map((plan) => (
                 <article
                   key={plan.id}

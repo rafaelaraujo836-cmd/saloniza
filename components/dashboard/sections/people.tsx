@@ -115,7 +115,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
               {visibleEmployees.map((employee) => {
                 const skills = services.filter((service) => serviceStaffIds(service).includes(employee.id))
                 const commissionTotal = commissions
-                  .filter((item) => item.employee_id === employee.id)
+                  .filter((item) => !item.reversed_at && item.employee_id === employee.id)
                   .reduce((sum, item) => sum + item.amount, 0)
                 return (
                   <div key={employee.id} className="bg-card border border-border rounded-xl p-4">

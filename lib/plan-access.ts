@@ -1,4 +1,4 @@
-import { SUBSCRIPTION_PLANS, type SubscriptionPlanId } from "@/lib/subscription-plans"
+import type { SubscriptionPlanId } from "@/lib/subscription-plans"
 
 export type PlanAccess = {
   employeeLimit: number | null
@@ -47,7 +47,7 @@ export function planAccess(plan: string | null | undefined): PlanAccess {
 
 export function planLabel(plan: string | null | undefined) {
   const id = normalizePlan(plan)
-  return SUBSCRIPTION_PLANS.find((item) => item.id === id)?.name || "Starter"
+  return { starter: "Starter", professional: "Profissional", business: "Business" }[id]
 }
 
 export type CatalogFeature = {

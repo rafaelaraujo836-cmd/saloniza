@@ -175,7 +175,7 @@ export function IntelligenceSection() {
 
   const inPeriod = appointments.filter((item) => item.scheduled_at >= start && item.scheduled_at <= today)
   const paid = payments.filter((item) => item.paid_at >= start && item.paid_at <= today)
-  const periodCommissions = commissions.filter((item) => item.earned_at >= start && item.earned_at <= today)
+  const periodCommissions = commissions.filter((item) => !item.reversed_at && item.earned_at >= start && item.earned_at <= today)
   const ticket = paid.length ? paid.reduce((sum, item) => sum + item.amount, 0) / paid.length : 0
   const period = financePeriod({
     payments,
