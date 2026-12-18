@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { createClient } from "@supabase/supabase-js"
 
 const productionRef = "lwtmajevcszsnhirowkx"
@@ -31,11 +32,10 @@ function mediaPath(value) {
   return match ? decodeURIComponent(match[1]) : ""
 }
 
-async function canRead(path) {
-  const signed = await supabase.storage.from("salon-private").createSignedUrl(path, 60)
-  if (signed.error || !signed.data?.signedUrl) return false
-  const response = await fetch(signed.data.signedUrl, { cache: "no-store" })
-  return response.ok
+async function checksum(bucket, path) {
+  const { data, error } = await supabase.storage.from(bucket).download(path)
+  if (error || !data || !data.size) throw new Error("Não foi possível conferir a imagem.")
+  return createHash("sha256").update(new Uint8Array(await data.arrayBuffer())).digest("hex")
 }
 
 async function moveRow(table, id, column, value) {
@@ -45,48 +45,39 @@ async function moveRow(table, id, column, value) {
   if (copied.error && !/already exists|duplicate/i.test(copied.error.message)) {
     throw new Error(copied.error.message)
   }
-  const readable = await canRead(path)
-  if (!readable) {
-    await supabase.storage.from("salon-private").remove([path])
-    return "kept"
-  }
+  const [original, destination] = await Promise.all([checksum("salon-media",path),checksum("salon-private",path)])
+  if (original !== destination) throw new Error("A cópia diverge da original. Ambas foram preservadas.")
   const nextUrl = String(value).replace("/salon-media/", "/salon-private/")
-  const saved = await supabase.from(table).update({ [column]: nextUrl }).eq("id", id)
-  if (saved.error) {
-    await supabase.storage.from("salon-private").remove([path])
-    throw new Error(saved.error.message)
-  }
+  const saved = await supabase.from(table).update({ [column]: nextUrl }).eq("id", id).eq(column,value).select("id").single()
+  if (saved.error || !saved.data) throw new Error("Registro alterado durante a cópia. Originais preservadas.")
   const removed = await supabase.storage.from("salon-media").remove([path])
   if (removed.error) throw new Error(removed.error.message)
   return "copied"
 }
 
-const jobs = []
-const clients = await supabase.from("clients").select("id, photo_url")
-if (clients.error) fail(clients.error.message)
-for (const row of clients.data || []) jobs.push(["clients", row.id, "photo_url", row.photo_url])
-
-const shots = await supabase.from("team_gallery").select("id, image_url")
-if (shots.error) fail(shots.error.message)
-for (const row of shots.data || []) jobs.push(["team_gallery", row.id, "image_url", row.image_url])
-
-const hiddenCases = await supabase.from("before_after_cases").select("id, before_photo_url, after_photo_url").eq("show_public", false)
-if (hiddenCases.error) fail(hiddenCases.error.message)
-for (const row of hiddenCases.data || []) {
-  jobs.push(["before_after_cases", row.id, "before_photo_url", row.before_photo_url])
-  jobs.push(["before_after_cases", row.id, "after_photo_url", row.after_photo_url])
-}
-
-const hiddenProducts = await supabase.from("products").select("id, photo_url").eq("show_public", false)
-if (hiddenProducts.error) fail(hiddenProducts.error.message)
-for (const row of hiddenProducts.data || []) jobs.push(["products", row.id, "photo_url", row.photo_url])
-
 let copied = 0
 let kept = 0
-for (const [table, id, column, value] of jobs) {
-  const result = await moveRow(table, id, column, value)
-  if (result === "copied") copied += 1
-  else kept += 1
+for (const [table,columns,hidden] of [
+  ["clients",["photo_url"],false], ["team_gallery",["image_url"],false],
+  ["before_after_cases",["before_photo_url","after_photo_url"],true], ["products",["photo_url"],true],
+]) {
+  let after
+  for (;;) {
+    let query = supabase.from(table).select(["id","owner_id",...columns].join(",")).order("id").limit(200)
+    if (hidden) query=query.eq("show_public",false)
+    if (after) query=query.gt("id",after)
+    const {data,error}=await query
+    if (error) fail("Falha ao consultar " + table)
+    if (!data.length) break
+    for (const row of data) {
+      for (const column of columns) {
+        const path = mediaPath(row[column])
+        if (!path) { kept++; continue }
+        if (!path.startsWith(row.owner_id + "/") || path.includes("..")) fail("Caminho fora do estabelecimento.")
+        if (await moveRow(table,row.id,column,row[column]) === "copied") copied++
+      }
+    }
+    after=data[data.length-1].id
+  }
 }
-
 console.log(JSON.stringify({ copied, kept }))

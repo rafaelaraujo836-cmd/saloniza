@@ -61,7 +61,7 @@ export async function exportSnapshot(options: Options): Promise<Snapshot> {
     createdAt: new Date().toISOString(),
     tables: dumped,
     objects,
-    excluded: [...SECRET_TABLES, "auth.users", "vault.secrets"],
+    excluded: [...SECRET_TABLES, "auth.users", "vault.secrets", "private.*"],
   }
 }
 

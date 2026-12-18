@@ -88,3 +88,13 @@ test("falha ao salvar desfaz a cópia e preserva a original", async () => {
   assert.equal(media.files.has("salon-media/owner/before-after/foto.jpg"), true)
   assert.equal(media.files.has("salon-private/owner/before-after/foto.jpg"), false)
 })
+
+test("um destino preexistente não é apagado ao reverter uma edição", async () => {
+  const media = memoryStorage()
+  const path = "owner/before-after/foto.jpg"
+  media.files.add("salon-private/" + path)
+  media.storage.copy = async () => { throw new Error("duplicate") }
+  const staged = await stageOwnedPhoto(media.storage, "/salon-media/" + path, false)
+  await staged.rollback()
+  assert.equal(media.files.size, 2)
+})

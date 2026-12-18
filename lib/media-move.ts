@@ -28,15 +28,17 @@ export async function stageOwnedPhoto(storage: MediaStorage, url: string, makePu
   const target = makePublic ? "salon-media" : "salon-private"
   if (current.bucket === target) return emptyStage(url)
 
+  let created = false
   try {
     await storage.copy(current.bucket, current.path, target)
+    created = true
   } catch (error) {
     const ready = await storage.canRead(target, current.path, makePublic)
     if (!ready) throw error
   }
   const readable = await storage.canRead(target, current.path, makePublic)
   if (!readable) {
-    await storage.remove(target, current.path).catch(() => undefined)
+    if (created) await storage.remove(target, current.path).catch(() => undefined)
     throw new Error("A imagem não ficou acessível no novo lugar. A original foi mantida.")
   }
 
@@ -55,7 +57,7 @@ export async function stageOwnedPhoto(storage: MediaStorage, url: string, makePu
       }
     },
     rollback: async () => {
-      await storage.remove(target, current.path).catch(() => undefined)
+      if (created) await storage.remove(target, current.path).catch(() => undefined)
     },
   }
 }
