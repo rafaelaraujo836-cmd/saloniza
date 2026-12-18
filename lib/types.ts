@@ -29,6 +29,9 @@ export type DayHours = {
 }
 
 export type Salon = {
+  demo?: string
+  employee_limit?: number | null
+  client_limit?: number | null
   id: string
   owner_id: string
   name: string

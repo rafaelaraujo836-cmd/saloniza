@@ -1740,7 +1740,7 @@ function PlansPage({ token, onExpired, query }: { token: string; onExpired: () =
       </section>
       <div className="grid gap-4 xl:grid-cols-3">
         {plans.filter((plan) => textIncludes(query, plan.name, plan.tagline, ...plan.features.map((feature) => feature.label))).map((plan) => (
-          <PlanEditor key={plan.id} plan={plan} features={features} token={token} onSaved={load} onExpired={onExpired} />
+          <PlanEditor key={JSON.stringify(plan)} plan={plan} features={features} token={token} onSaved={load} onExpired={onExpired} />
         ))}
       </div>
       <ConfirmAction request={confirm} onClose={() => setConfirm(null)} />
@@ -1765,22 +1765,27 @@ function PlanEditor({
   const [name, setName] = useState(plan.name)
   const [tagline, setTagline] = useState(plan.tagline)
   const [price, setPrice] = useState(plan.price.toFixed(2).replace(".", ","))
-  const enabled = new Set(plan.features.map((feature) => feature.id))
+  const [enabled, setEnabled] = useState(new Set(plan.features.map(f => f.id)))
+  const [staff, setStaff] = useState(String(plan.employee_limit ?? ""))
+  const [clients, setClients] = useState(String(plan.client_limit ?? ""))
+  const [order, setOrder] = useState(plan.sort_order)
+  const [available, setAvailable] = useState(plan.available)
+  const [portal, setPortal] = useState(plan.portal)
+  const [highlight, setHighlight] = useState(plan.highlighted)
 
   async function save(event: React.FormEvent) {
     event.preventDefault()
-    const amount = Number(price.replace(/\./g, "").replace(",", "."))
-    if (!Number.isFinite(amount) || amount < 0) {
-      toast.error("Informe um valor válido.")
+    const amount = Number(price.replace(",", "."))
+    if (!name.trim() || !Number.isFinite(amount) || amount <= 0 || (!available && highlight)) {
+      toast.error("Revise nome e preço. Somente um plano disponível pode ser recomendado.")
       return
     }
+    const preview = [name, tagline, formatBRL(amount) + "/mês", "Profissionais: " + (staff || "ilimitados"), "Clientes: " + (clients || "ilimitados"), available ? "Disponível" : "Fora de venda", portal ? "Com portal" : "Sem portal", ...features.filter(f => enabled.has(f.id) && !/^(funcionarios_|clientes_)/.test(f.id)).map(f => f.label)]
+    if (!window.confirm(preview.join("\n") + "\n\nPublicar para novas contratações?")) return
     try {
-      await adminCall("admin_save_plan", {
-        p_token: token,
-        p_plan_id: plan.id,
-        p_name: name,
-        p_tagline: tagline,
-        p_price: amount,
+      await adminCall("admin_publish_offer", {
+        p_id: plan.id,
+        p_data: { name, tagline, price: amount, employee_limit: staff || null, client_limit: clients || null, sort_order: order, highlighted: highlight, available, portal, ids: [...enabled] },
       })
       toast.success("Plano salvo.")
       await onSaved()
@@ -1789,18 +1794,11 @@ function PlanEditor({
     }
   }
 
-  async function toggle(featureId: string, next: boolean) {
-    try {
-      await adminCall("admin_set_plan_feature", {
-        p_token: token,
-        p_plan_id: plan.id,
-        p_feature_id: featureId,
-        p_enabled: next,
-      })
-      await onSaved()
-    } catch (error) {
-      fail(error)
-    }
+  function toggle(featureId: string, next: boolean) {
+    const ids = new Set(enabled)
+    if (next) ids.add(featureId)
+    else ids.delete(featureId)
+    setEnabled(ids)
   }
 
   return (
@@ -1817,10 +1815,16 @@ function PlanEditor({
         <Label>Valor mensal</Label>
         <Input value={price} onChange={(event) => setPrice(event.target.value)} />
       </div>
-      <Button type="submit">Salvar valor</Button>
+      <label className="grid gap-1 text-sm">Profissionais<Input type="number" min={0} placeholder="Ilimitados" value={staff} onChange={e=>setStaff(e.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Clientes<Input type="number" min={0} placeholder="Ilimitados" value={clients} onChange={e=>setClients(e.target.value)} /></label>
+      <p className="text-xs text-muted-foreground">Deixe o limite vazio para permitir quantidade ilimitada.</p>
+      <label className="grid gap-1 text-sm">Ordem<Input type="number" min={0} value={order} onChange={e=>setOrder(Number(e.target.value))} /></label>
+      <label className="block text-sm"><input type="checkbox" checked={portal} onChange={e=>setPortal(e.target.checked)} /> Portal dos profissionais</label>
+      <label className="block text-sm"><input type="checkbox" checked={highlight} onChange={e=>setHighlight(e.target.checked)} /> Recomendado</label>
+      <label className="block text-sm"><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)} /> Disponível para contratação</label>
       <div className="space-y-2 border-t border-border pt-4">
         <p className="text-sm font-medium">Funções</p>
-        {features.map((feature) => (
+        {features.filter(f => !/^(funcionarios_|clientes_)/.test(f.id)).map((feature) => (
           <label key={feature.id} className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -1830,6 +1834,7 @@ function PlanEditor({
             {feature.label}
           </label>
         ))}
+        <Button type="submit">Revisar e publicar</Button>
       </div>
     </form>
   )

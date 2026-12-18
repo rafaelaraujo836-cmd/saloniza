@@ -61,6 +61,11 @@ export type CatalogPlan = {
   tagline: string
   price: number
   highlighted: boolean
+  available: boolean
+  sort_order: number
+  employee_limit: number | null
+  client_limit: number | null
+  portal: boolean
   features: CatalogFeature[]
 }
 
@@ -106,6 +111,11 @@ export function parseCatalog(value: unknown): CatalogPlan[] {
       tagline: String(row.tagline || ""),
       price: Number(row.price) || 0,
       highlighted: row.highlighted === true,
+      sort_order: Number(row.sort_order),
+      available: row.available !== false,
+      employee_limit: row.employee_limit == null ? null : Number(row.employee_limit),
+      client_limit: row.client_limit == null ? null : Number(row.client_limit),
+      portal: row.portal !== false,
       features,
     }]
   })

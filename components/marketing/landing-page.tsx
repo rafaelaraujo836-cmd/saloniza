@@ -25,7 +25,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { formatBRL } from "@/lib/format"
 import { applyTheme, clearAccountTheme } from "@/lib/theme"
-import { SUBSCRIPTION_PLANS } from "@/lib/subscription-plans"
+import type { CatalogPlan } from "@/lib/plan-access"
 import { cn } from "@/lib/utils"
 
 const nav = [
@@ -52,10 +52,10 @@ const primaryFeatures = [
 const secondaryFeatures = [
   { icon: Percent, title: "Controle de comissões", text: "Ao confirmar o pagamento do atendimento, a comissão é calculada conforme a regra da equipe." },
   { icon: Scissors, title: "Serviços e preços", text: "O catálogo, com valor e duração, vale para a agenda e para o link." },
-  { icon: Package, title: "Produtos e estoque", plan: "Profissional e Business", text: "Registre a entrada, a venda no balcão e o que saiu do estoque." },
-  { icon: Images, title: "Galeria antes e depois", plan: "Profissional e Business", text: "Guarde as fotos do resultado, ligadas à cliente e ao serviço." },
-  { icon: MessageCircle, title: "Confirmações e lembretes pelo WhatsApp", plan: "Plano Business", text: "Envie confirmações e lembretes de agendamentos pelo WhatsApp Business do seu estabelecimento, mediante configuração da integração." },
-  { icon: Sheet, title: "Relatórios", plan: "Plano Business", text: "Exporte planilhas do financeiro, da agenda, das comissões, das clientes e das vendas." },
+  { icon: Package, title: "Produtos e estoque", text: "Registre a entrada, a venda no balcão e o que saiu do estoque." },
+  { icon: Images, title: "Galeria antes e depois", text: "Guarde as fotos do resultado, ligadas à cliente e ao serviço." },
+  { icon: MessageCircle, title: "Confirmações e lembretes pelo WhatsApp", text: "Envie confirmações e lembretes de agendamentos pelo WhatsApp Business do seu estabelecimento, mediante configuração da integração." },
+  { icon: Sheet, title: "Relatórios", text: "Exporte planilhas do financeiro, da agenda, das comissões, das clientes e das vendas." },
 ]
 
 const steps = [
@@ -64,22 +64,19 @@ const steps = [
   { n: "3", title: "Comece a organizar seu negócio", text: "Utilize sua agenda, compartilhe seu link de agendamento e acompanhe sua gestão pelo painel." },
 ]
 
-const planAudience: Record<string, string> = {
-  starter: "Para quem está começando a organizar a gestão.",
-  professional: "Para quem cresceu e precisa de mais recursos.",
-  business: "Para quem quer confirmações no WhatsApp e relatórios.",
-}
 
 const faqs = [
   { q: "Preciso entender de tecnologia para utilizar a Saloniza?", a: "Não. A conta é criada com e-mail e senha, ou com Google. O painel está em português, e a cliente agenda pelo link do estabelecimento." },
   { q: "A Saloniza serve para salões, barbearias e profissionais da estética?", a: "Sim. Ela organiza agenda, equipe, clientes, serviços e financeiro de estabelecimentos que atendem com horário marcado." },
   { q: "Meus clientes conseguem agendar pela internet?", a: "Sim. Cada estabelecimento tem um link exclusivo. A cliente escolhe o serviço, a profissional e um horário livre, e o horário entra na agenda." },
-  { q: "Como funciona a integração com o WhatsApp?", a: "Não é chatbot nem atendimento automático de conversas. No plano Business, o estabelecimento configura a própria API do WhatsApp Business. Com o modelo aprovado, a Saloniza envia a confirmação do agendamento e os lembretes de 24 horas e de 1 hora." },
-  { q: "Qual a diferença entre os planos?", a: "O Starter inclui o financeiro, até 5 profissionais e até 250 clientes. O Profissional tira esses limites e inclui galeria e produtos. O Business acrescenta confirmações e lembretes pelo WhatsApp Business, exportação de relatórios, mais de um usuário na conta e suporte prioritário." },
+  { q: "Como funciona a integração com o WhatsApp?", a: "Não é chatbot nem atendimento automático de conversas. Nos planos com essa integração, o estabelecimento configura a própria API do WhatsApp Business. Com o modelo aprovado, a Saloniza envia a confirmação do agendamento e os lembretes de 24 horas e de 1 hora." },
+  { q: "Qual a diferença entre os planos?", a: "" },
   { q: "Como funciona a contratação e o cancelamento?", a: "Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. Não há cobrança nesse período. Apagar o estabelecimento e criar outro não recomeça esse prazo. Depois, a cobrança é mensal, pela Asaas, com Pix, boleto ou cartão, e só começa se você escolher um plano. O plano vale depois que o pagamento é confirmado. Em Assinatura, o cancelamento interrompe a cobrança e os dados do estabelecimento continuam salvos." },
 ]
 
-export function LandingPage() {
+export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
+  const comparison = Array.from(new Set(plans.flatMap(p => p.features.map(f => f.label)).concat("Portal dos profissionais")))
+  const differences = plans.map(p => p.name + " — " + p.features.map(f => f.label).join(", ")).join(". ")
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -223,7 +220,6 @@ export function LandingPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <h3 className="font-semibold">{feature.title}</h3>
-                        {feature.plan ? <span className="text-xs font-medium uppercase tracking-wide text-warning">{feature.plan}</span> : null}
                       </div>
                       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{feature.text}</p>
                       {feature.title.startsWith("Confirmações") ? (
@@ -262,7 +258,8 @@ export function LandingPage() {
               </p>
             </div>
             <div className="mt-8 grid gap-4 lg:grid-cols-3">
-              {SUBSCRIPTION_PLANS.map((plan) => (
+              {!plans.length && <p role="status">Planos indisponíveis no momento. <a href="/#planos" className="underline">Tentar novamente</a></p>}
+              {plans.map((plan) => (
                 <article
                   key={plan.id}
                   className={cn(
@@ -272,27 +269,27 @@ export function LandingPage() {
                 >
                   {plan.highlighted ? <p className="text-xs font-semibold uppercase tracking-wide text-primary">Recomendado</p> : null}
                   <h3 className="mt-1 text-xl font-semibold">{plan.name}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{planAudience[plan.id]}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{plan.tagline}</p>
                   <p className="mt-4 text-3xl font-semibold">
                     {formatBRL(plan.price)}
                     <span className="ml-1 text-sm font-normal text-muted-foreground">/mês</span>
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">cerca de {formatBRL(plan.price / 30)} por dia</p>
                   <ul className="mt-5 flex-1 space-y-2 text-sm">
-                    {plan.features.map((item) => (
+                    {plan.features.map(f => f.label).concat(plan.portal ? ["Portal dos profissionais"] : []).map((item) => (
                       <li key={item} className="flex gap-2">
                         <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                         <span>{item}</span>
                       </li>
                     ))}
                   </ul>
-                  {plan.id === "business" ? (
+                  {plan.features.some(f => f.id === "whatsapp") ? (
                     <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                       Confirmações e lembretes de 24 horas e de 1 hora, pela API do WhatsApp Business do estabelecimento. Não é atendimento automático de conversas.
                     </p>
                   ) : null}
                   <Button className="mt-6 w-full" variant={plan.highlighted ? "default" : "outline"} asChild>
-                    <Link href="/login?criar=1">Começar no {plan.name}</Link>
+                    <Link href={"/login?criar=1&plano=" + plan.id}>Assinar {plan.name}</Link>
                   </Button>
                 </article>
               ))}
@@ -302,23 +299,16 @@ export function LandingPage() {
                 <thead>
                   <tr className="border-b border-border">
                     <th className="py-2 pr-3 font-medium">Incluso</th>
-                    {SUBSCRIPTION_PLANS.map((plan) => <th key={plan.id} className="px-3 py-2 font-medium">{plan.name}</th>)}
+                    {plans.map((plan) => <th key={plan.id} className="px-3 py-2 font-medium">{plan.name}</th>)}
                   </tr>
                 </thead>
                 <tbody>
-                  {["Painel financeiro", "Agenda e link público", "Até 5 funcionários e 250 clientes", "Equipe e clientes sem limite", "Produtos e galeria", "WhatsApp e relatórios"].map((row, index) => (
+                  {comparison.map((row) => (
                     <tr key={row} className="border-b border-border">
                       <td className="py-2 pr-3">{row}</td>
-                      {SUBSCRIPTION_PLANS.map((plan) => {
-                        const marks = [
-                          [true, true, true],
-                          [true, true, true],
-                          [true, false, false],
-                          [false, true, true],
-                          [false, true, true],
-                          [false, false, true],
-                        ]
-                        return <td key={plan.id} className="px-3 py-2">{marks[index][plan.id === "starter" ? 0 : plan.id === "professional" ? 1 : 2] ? "Sim" : "—"}</td>
+                      {plans.map((plan) => {
+                        const included = row === "Portal dos profissionais" ? plan.portal : plan.features.some(f => f.label === row)
+                        return <td key={plan.id} className="px-3 py-2">{included ? "Sim" : "—"}</td>
                       })}
                     </tr>
                   ))}
@@ -337,7 +327,7 @@ export function LandingPage() {
                   {item.q}
                   <ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
                 </summary>
-                <p className="pb-4 leading-relaxed text-muted-foreground">{item.a}</p>
+                <p className="pb-4 leading-relaxed text-muted-foreground">{item.a || differences || "Consulte a disponibilidade dos planos em instantes."}</p>
               </details>
             ))}
           </div>

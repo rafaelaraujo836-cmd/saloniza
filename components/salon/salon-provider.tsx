@@ -572,9 +572,10 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
     )
     const gateRes = await client.rpc("current_salon_gate")
     if (!gateRes.error && gateRes.data) {
-      const gate = gateRes.data as { feature_ids?: unknown; catalog?: unknown; support?: Record<string, unknown>; blocked?: unknown; trial_ends_at?: unknown }
+      const gate = gateRes.data as { demo?: string; employee_limit?: number | null; client_limit?: number | null; feature_ids?: unknown; catalog?: unknown; support?: Record<string, unknown>; blocked?: unknown; trial_ends_at?: unknown }
       setFeatureIds(Array.isArray(gate.feature_ids) ? gate.feature_ids.filter((id): id is string => typeof id === "string") : [])
       setCatalog(parseCatalog(gate.catalog))
+      setSalon(current => current ? { ...current, demo: gate.demo, employee_limit: gate.employee_limit, client_limit: gate.client_limit } : current)
       const info = gate.support || {}
       setSupport({
         owner_name: String(info.owner_name || ""),
@@ -655,6 +656,8 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<SalonContextValue | null>(() => {
     if (!user || !salon) return null
     const access = planAccessFromFeatures(featureIds, salon.subscription_plan)
+    if (salon.employee_limit !== undefined) access.employeeLimit = salon.employee_limit
+    if (salon.client_limit !== undefined) access.clientLimit = salon.client_limit
 
     return {
       user,
