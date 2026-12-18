@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { ChevronDown, Plus, Trash2 } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
 import { ClientPaymentDialog } from "@/components/salon/client-payment-dialog"
 import { DateInput } from "@/components/salon/date-input"
@@ -141,7 +142,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
                     </div>
                     </button>
                     {employee.portal_slug && employee.email ? (
-                      <button
+                      <><ProAccess person={employee} /><button
                         type="button"
                         className="mt-3 text-xs text-primary hover:underline"
                         onClick={async () => {
@@ -149,8 +150,8 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
                           toast.success("Link da profissional copiado")
                         }}
                       >
-                        Copiar link de acesso
-                      </button>
+                        Copiar link permanente
+                      </button></>
                     ) : (
                       <p className="mt-3 text-xs text-muted-foreground">Salve o e-mail para liberar o link de acesso.</p>
                     )}
@@ -1341,4 +1342,36 @@ function Field({
       <Input id={id} value={value} required={required} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
     </div>
   )
+}
+
+function ProAccess({ person }: { person: Employee }) {
+  const { reload } = useSalon()
+  const [link, setLink] = useState("")
+  const [busy, setBusy] = useState(false)
+  async function invite(revoke: boolean) {
+    if (revoke && !confirm("Revogar o acesso ao Pro e invalidar o convite?")) return
+    setBusy(true)
+    try {
+      const { data, error } = await createClient().rpc("pro_invite", { p_employee: person.id, p_revoke: revoke })
+      if (error) return void toast.error(error.message)
+      setLink(revoke ? "" : location.origin + "/profissional/" + person.portal_slug + "#convite=" + data)
+      toast.success(revoke ? "Acesso revogado" : "Convite válido por 24 horas. O anterior foi invalidado.")
+      await reload()
+    } finally { setBusy(false) }
+  }
+  return <details className="mt-3 text-sm">
+    <summary className="cursor-pointer">Saloniza Pro · {person.portal_enabled === false ? "Desativado" : "Permissões e convite"}</summary>
+    <div className="grid gap-2 py-3">
+      {(["portal_agenda","portal_phone","portal_commissions"] as const).map((key,i) =>
+        <label key={key}><input type="checkbox" checked={person[key] !== false} onChange={async e => {
+          const {error} = await createClient().from("employees").update({[key]:e.target.checked}).eq("id",person.id)
+          if (error) toast.error("Não foi possível salvar.")
+          else await reload()
+        }} /> {["Agenda", "Telefone da cliente", "Comissões"][i]}</label>)}
+      <Button disabled={busy} variant="outline" onClick={()=>invite(false)}>Gerar novo convite</Button>
+      {link && <><Button onClick={async()=>{await navigator.clipboard.writeText(link);toast.success("Convite copiado")}}>Copiar convite</Button>
+        <a href={(whatsappHref(person.phone || "") || "https://wa.me/") + "?text=" + encodeURIComponent("Seu convite para o Saloniza Pro vale 24 horas. " + link)} target="_blank" rel="noreferrer">Compartilhar pelo WhatsApp</a></>}
+      <Button variant="ghost" disabled={busy} onClick={()=>invite(true)}>Desativar acesso</Button>
+    </div>
+  </details>
 }

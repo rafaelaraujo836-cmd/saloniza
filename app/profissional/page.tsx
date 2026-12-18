@@ -21,6 +21,11 @@ export default function ProHomePage() {
 
   function open(event: FormEvent) {
     event.preventDefault()
+    const invitation = slug.trim().match(/\/profissional\/([a-z0-9-]+)#convite=([a-f0-9]{64})$/)
+    if (invitation) {
+      window.location.assign("/profissional/" + invitation[1] + "#convite=" + invitation[2])
+      return
+    }
     const next = slug.trim().toLowerCase().match(/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)
     const value = next?.[1] || ""
     if (!/^[a-z0-9-]{2,64}$/.test(value)) return

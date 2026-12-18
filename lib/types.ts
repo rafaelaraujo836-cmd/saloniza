@@ -90,6 +90,10 @@ export type Employee = {
   photo_url: string | null
   email: string | null
   portal_slug: string | null
+  portal_enabled?: boolean
+  portal_agenda?: boolean
+  portal_phone?: boolean
+  portal_commissions?: boolean
   role: StaffRole
   character_id: string
   showcase_highlight: boolean

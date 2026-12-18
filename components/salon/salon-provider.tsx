@@ -474,6 +474,8 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       commission_percent: row.commission_percent == null ? null : asNumber(row.commission_percent),
       email: row.email || null,
       portal_slug: row.portal_slug || null,
+      portal_enabled: row.portal_enabled, portal_agenda: row.portal_agenda,
+      portal_phone: row.portal_phone, portal_commissions: row.portal_commissions,
       role: row.role === "manager" || row.role === "sub_manager" || row.role === "moderator" || row.role === "apprentice" ? row.role : "employee",
       character_id: /^(0[1-9]|1[0-2])$/.test(row.character_id || "") ? row.character_id : "01",
       showcase_highlight: row.showcase_highlight === true,

@@ -53,6 +53,11 @@ export function StaffPortal({ slug }: { slug: string }) {
   }, [slug])
 
   useEffect(() => {
+    const code = new URLSearchParams(location.hash.slice(1)).get("convite")
+    if (code && /^[a-f0-9]{64}$/.test(code)) {
+      localStorage.setItem("pro-invite-" + slug, code)
+      history.replaceState(null, "", location.pathname + location.search)
+    }
     const supabase = createClient()
     supabase.rpc("staff_portal_intro", { p_slug: slug }).then(({ data }) => {
       setIntro(data && typeof data === "object" ? data as Intro : null)
@@ -66,12 +71,13 @@ export function StaffPortal({ slug }: { slug: string }) {
 
   async function openBoard() {
     const supabase = createClient()
-    const claimed = await supabase.rpc("staff_portal_claim", { p_slug: slug })
+    const claimed = await supabase.rpc("accept_pro_invite", { p_slug: slug, p_code: localStorage.getItem("pro-invite-" + slug) })
     if (claimed.error || claimed.data !== true) {
-      setDenied("Entre com o e-mail que o salão cadastrou para você.")
+      setDenied("Abra o convite mais recente com o e-mail cadastrado pelo salão. O convite inicial vale 24 horas.")
       setBoard(null)
       return
     }
+    localStorage.removeItem("pro-invite-" + slug)
     const result = await supabase.rpc("staff_portal_board")
     if (result.error || !result.data) {
       setDenied("Não foi possível abrir a sua agenda.")
