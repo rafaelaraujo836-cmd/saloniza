@@ -1370,7 +1370,7 @@ function PlanMark({ planId }: { planId: string }) {
 
 function CompanyBanner({ cover, logo, name }: { cover: string | null; logo: string | null; name: string }) {
   return (
-    <div className="relative w-28 shrink-0 self-stretch bg-secondary sm:w-36">
+    <div className="relative h-20 w-full shrink-0 self-stretch bg-secondary sm:h-auto sm:w-32">
       {cover ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
       <div className="absolute bottom-2 left-2">
         <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-card bg-secondary text-xs font-semibold text-muted-foreground">
@@ -1412,7 +1412,7 @@ function CompanyCard({
   const [trialPlan, setTrialPlan] = useState(company.trial_plan || "professional")
   const [pending, setPending] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
-  const currentPlanName = plans.find((item) => item.id === company.subscription_plan)?.name || company.subscription_plan
+  const currentPlanName = plans.find((item) => item.id === (company.demo_plan || company.subscription_plan))?.name || company.subscription_plan
   const planName = plans.find((item) => item.id === plan)?.name || plan
   const trialPlanName = plans.find((item) => item.id === trialPlan)?.name || trialPlan
 
@@ -1443,8 +1443,8 @@ function CompanyCard({
     (subscription && plan !== company.subscription_plan)
 
   return (
-    <article className={cn("overflow-hidden rounded-xl border border-border bg-card", mode === "company" && "flex")}>
-      {mode === "company" && <label className="grid gap-2 text-sm font-medium">Estabelecimento de demonstração
+    <article className={cn("overflow-hidden rounded-xl border border-border bg-card", mode === "company" && "flex flex-col sm:flex-row sm:flex-wrap")}>
+      {mode === "company" && <label className="grid w-full gap-2 border-b bg-secondary/40 p-3 text-sm font-medium sm:flex sm:items-center sm:justify-between">Estabelecimento de demonstração
         <select className="rounded-lg border bg-background p-2" disabled={pending} value={company.demo_plan || ""} onChange={async e => {
           const next = e.target.value
           if (!window.confirm(next ? "Ativar simulação sem cobranças nem disparos de WhatsApp?" : "Sair da demonstração e restaurar as regras comerciais?")) return
@@ -1465,11 +1465,11 @@ function CompanyCard({
         <div className="flex min-w-0 gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-semibold">{company.name}</h2>
-            <p className="text-sm text-muted-foreground">{company.email || "Sem e-mail"}</p>
+            <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{company.email || "Sem e-mail"}</p>
             {mode === "company" ? (
               <div className="mt-2 space-y-2">
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <PlanMark planId={company.subscription_plan} />
+                  <PlanMark planId={company.demo_plan || company.subscription_plan} />
                   Plano {currentPlanName} · {company.demo_plan ? "Demonstração" : company.subscription_active ? "Assinatura ativa" : "Sem assinatura"}
                 </p>
                 <p className="text-sm text-muted-foreground">{company.whatsapp ? maskPhone(company.whatsapp) : "Sem WhatsApp"}</p>

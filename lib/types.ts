@@ -29,6 +29,7 @@ export type DayHours = {
 }
 
 export type Salon = {
+  effective_plan?: Salon["subscription_plan"]
   demo?: string
   employee_limit?: number | null
   client_limit?: number | null

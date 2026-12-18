@@ -11,6 +11,11 @@ assert.ok(home.includes("Mais tempo para atender."))
 const offered = [...home.matchAll(/href="\/login\?criar=1&amp;plano=(starter|professional|business)"/g)].map(m=>m[1])
 assert.ok(offered.length > 0)
 assert.equal(new Set(offered).size,offered.length)
+assert.ok(home.includes("Comparar todos os recursos"))
+const webhook = await fetch(base + "/api/asaas/webhook", {
+  method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+})
+assert.equal(webhook.status, 401, "Webhook sem autorização")
 for(const [path,manifest] of [["/admin","admin"],["/app","salon"],["/profissional","pro"]]){
   const response = await get(path)
   const html = await response.text()

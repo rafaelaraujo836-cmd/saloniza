@@ -218,7 +218,7 @@ export function FinanceReportsCard() {
           {!access.reports ? (
             <PlanLocked
               title="Exportação de relatórios bloqueada"
-              detail={`O plano ${planLabel(salon.subscription_plan)} não inclui a exportação. Esse recurso entra no plano Business.`}
+              detail={`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} não inclui a exportação. Esse recurso entra no plano Business.`}
             />
           ) : (
           <div className="space-y-4">

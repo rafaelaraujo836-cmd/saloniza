@@ -27,7 +27,7 @@ export function ProductsSection() {
     return (
       <PlanLocked
         title="Produtos e estoque bloqueados"
-        detail={`O plano ${planLabel(salon.subscription_plan)} não inclui produtos. Esse recurso entra no plano Profissional. Os produtos já cadastrados continuam guardados.`}
+        detail={`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} não inclui produtos. Esse recurso entra no plano Profissional. Os produtos já cadastrados continuam guardados.`}
       />
     )
   }

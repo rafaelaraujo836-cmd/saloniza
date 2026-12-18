@@ -25,7 +25,7 @@ import type { Client, Employee, EmployeeCommission } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients" | "both" }) {
-  const { salon, employees, clients, services, payments, appointments, commissions, search, access, reload } = useSalon()
+  const { salon, employees, clients, services, payments, appointments, commissions, search, access, catalog, reload } = useSalon()
   const listedClients = clients.filter((client) => client.listed).length
   const [tab, setTab] = useState(mode === "clients" ? "clients" : "employees")
   const [employeeOpen, setEmployeeOpen] = useState<Employee | "new" | null>(null)
@@ -85,11 +85,11 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
             <Button
               onClick={() => {
                 if (tab === "employees" && access.employeeLimit != null && employees.length >= access.employeeLimit) {
-                  toast.error(`O plano ${planLabel(salon.subscription_plan)} permite até ${access.employeeLimit} profissionais. O Profissional libera sem limite.`)
+                  toast.error(`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} permite até ${access.employeeLimit} profissionais. O Profissional libera sem limite.`)
                   return
                 }
                 if (tab === "clients" && access.clientLimit != null && listedClients >= access.clientLimit) {
-                  toast.error(`O plano ${planLabel(salon.subscription_plan)} permite até ${access.clientLimit} clientes. O Profissional libera sem limite.`)
+                  toast.error(`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} permite até ${access.clientLimit} clientes. O Profissional libera sem limite.`)
                   return
                 }
                 if (tab === "employees") setEmployeeOpen("new")
@@ -102,7 +102,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          Plano {planLabel(salon.subscription_plan)}
+          Plano {catalog.find(plan => plan.id === (salon.effective_plan ?? salon.subscription_plan))?.name ?? planLabel(salon.effective_plan ?? salon.subscription_plan)}
           {mode !== "clients" ? (access.employeeLimit != null ? ` · ${employees.length} de ${access.employeeLimit} profissionais` : " · profissionais sem limite") : ""}
           {mode !== "employees" ? (access.clientLimit != null ? ` · ${listedClients} de ${access.clientLimit} clientes` : " · clientes sem limite") : ""}
         </p>

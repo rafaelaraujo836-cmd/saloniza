@@ -61,7 +61,7 @@ export function ServicesSection() {
                       {service.commission_percent != null ? ` · Comissão ${service.commission_percent}%` : ""}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
-                      {names.length === 0 ? <Badge variant="outline">Sem funcionária</Badge> : names.slice(0, 3).map((name) => (
+                      {names.length === 0 ? <Badge variant="outline">Sem profissional vinculado</Badge> : names.slice(0, 3).map((name) => (
                         <Badge key={name} variant="secondary">{name}</Badge>
                       ))}
                       {names.length > 3 ? <Badge variant="outline">+{names.length - 3}</Badge> : null}

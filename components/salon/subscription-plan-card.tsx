@@ -19,13 +19,13 @@ export function SubscriptionPlanCard({
   return (
     <article
       className={cn(
-        "subscription-glass-card flex flex-col",
+        "subscription-glass-card flex flex-col xl:row-span-4 xl:grid xl:grid-rows-subgrid",
         plan.highlighted && "subscription-glass-card--popular",
         (plan.highlighted || selected) && "subscription-glass-card--active",
       )}
     >
-      <div className="flex flex-1 flex-col gap-5 p-6">
-        <header className="subscription-glass-inner space-y-2 xl:min-h-36">
+      <div className="flex flex-1 flex-col gap-5 p-6 xl:row-span-4 xl:grid xl:grid-rows-subgrid">
+        <header className="subscription-glass-inner space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="text-xl font-semibold leading-tight text-foreground">{plan.name}</h2>
             {plan.highlighted ? (
@@ -60,6 +60,7 @@ export function SubscriptionPlanCard({
               (plan.highlighted || selected) && "subscription-glass-cta--primary",
             )}
             variant={plan.highlighted || selected ? "default" : "ghost"}
+            aria-pressed={selected}
             onClick={() => onSelect(plan.id)}
           >
             {selected ? "Plano selecionado" : "Escolher plano"}

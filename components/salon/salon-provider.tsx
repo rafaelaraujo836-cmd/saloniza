@@ -570,10 +570,10 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
     )
     const gateRes = await client.rpc("current_salon_gate")
     if (!gateRes.error && gateRes.data) {
-      const gate = gateRes.data as { demo?: string; employee_limit?: number | null; client_limit?: number | null; feature_ids?: unknown; catalog?: unknown; support?: Record<string, unknown>; blocked?: unknown; trial_ends_at?: unknown }
+      const gate = gateRes.data as { plan?: Salon["subscription_plan"]; demo?: string; employee_limit?: number | null; client_limit?: number | null; feature_ids?: unknown; catalog?: unknown; support?: Record<string, unknown>; blocked?: unknown; trial_ends_at?: unknown }
       setFeatureIds(Array.isArray(gate.feature_ids) ? gate.feature_ids.filter((id): id is string => typeof id === "string") : [])
       setCatalog(parseCatalog(gate.catalog))
-      setSalon(current => current ? { ...current, demo: gate.demo, employee_limit: gate.employee_limit, client_limit: gate.client_limit } : current)
+      setSalon(current => current ? { ...current, effective_plan: gate.plan, demo: gate.demo, employee_limit: gate.employee_limit, client_limit: gate.client_limit } : current)
       const info = gate.support || {}
       setSupport({
         owner_name: String(info.owner_name || ""),
@@ -764,7 +764,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       },
       async saveWhatsAppSettings(input) {
         if (!access.whatsappIntegration) {
-          throw new Error(`A integração de WhatsApp não está no plano ${planLabel(salon.subscription_plan)}.`)
+          throw new Error(`A integração de WhatsApp não está no plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)}.`)
         }
         const { supabase: client } = await requireClient()
         let legacyToken: string | null = null
@@ -803,7 +803,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       async createEmployee(input, photo) {
         const limit = access.employeeLimit
         if (limit != null && employees.length >= limit) {
-          throw new Error(`O plano ${planLabel(salon.subscription_plan)} permite até ${limit} profissionais.`)
+          throw new Error(`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} permite até ${limit} profissionais.`)
         }
         const { supabase: client, user: current } = await requireClient()
         const photo_url = photo ? await uploadPhoto(client, current.id, "employees", photo) : null
@@ -863,7 +863,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
         const limit = access.clientLimit
         const listed = clients.filter((item) => item.listed).length
         if (limit != null && listed >= limit) {
-          throw new Error(`O plano ${planLabel(salon.subscription_plan)} permite até ${limit} clientes.`)
+          throw new Error(`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} permite até ${limit} clientes.`)
         }
         const { supabase: client, user: current } = await requireClient()
         const photo_url = photo ? await uploadPhoto(client, current.id, "clients", photo) : null
@@ -1118,7 +1118,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       },
       async createProduct(input, photo) {
         if (!access.products) {
-          throw new Error(`Produtos e estoque entram no plano Profissional. O plano ativo é ${planLabel(salon.subscription_plan)}.`)
+          throw new Error(`Produtos e estoque entram no plano Profissional. O plano ativo é ${planLabel(salon.effective_plan ?? salon.subscription_plan)}.`)
         }
         const { supabase: client, user: current } = await requireClient()
         const uploaded = photo ? await uploadPhoto(client, current.id, "products", photo) : null
@@ -1284,7 +1284,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
       },
       async createBeforeAfter(input, before, after) {
         if (!access.gallery) {
-          throw new Error(`A galeria entra no plano Profissional. O plano ativo é ${planLabel(salon.subscription_plan)}.`)
+          throw new Error(`A galeria entra no plano Profissional. O plano ativo é ${planLabel(salon.effective_plan ?? salon.subscription_plan)}.`)
         }
         const { supabase: client, user: current } = await requireClient()
         if (!input.client_id) throw new Error("Escolha a cliente.")

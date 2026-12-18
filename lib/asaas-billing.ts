@@ -1,3 +1,4 @@
+import { hasBillingDocument } from "@/lib/checkout-intent"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { asaasConfig, asaasReadyMessage, asaasRequest, isPaidStatus, paymentRows, type AsaasPayment } from "@/lib/asaas"
 import { classifyBillingNotice, type BillingNoticeKind } from "@/lib/billing-guard"
@@ -223,6 +224,9 @@ export async function createSubscriptionCheckout(supabase: SupabaseClient, plan:
   const trialDate = typeof trialEnd === "string" ? saoPauloDate(trialEnd) : ""
   const nextDueDate = trialDate > today ? trialDate : today
   const reference = `${salon.id}:${selected}`
+  if (!salon.asaas_customer_id && !hasBillingDocument(salon.document)) {
+    throw new Error("Informe o CPF ou CNPJ em Configurações antes de gerar a fatura.")
+  }
   const customer = await ensureCustomer(salon, email, salon.id)
   const subscription = await asaasRequest<{ id: string }>("POST", "/subscriptions", {
     customer,

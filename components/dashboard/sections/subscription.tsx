@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { hasBillingDocument } from "@/lib/checkout-intent"
 import { toast } from "sonner"
 import { ReferralCard } from "@/components/dashboard/sections/referral-card"
 import { SubscriptionPlanCard } from "@/components/salon/subscription-plan-card"
@@ -124,7 +125,7 @@ export function SubscriptionSection() {
         <p className="text-sm font-medium text-primary">Assinatura</p>
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">Planos para o seu salão</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. Depois, os valores são mensais. O plano ativo libera o que está na lista dele. Pagar abre a fatura do Asaas, com Pix, boleto ou cartão. O plano só troca depois que o pagamento cai.
+          Escolha um plano mensal. Pague por Pix, boleto ou cartão no Asaas. A mudança entra em vigor após a confirmação do pagamento.
         </p>
       </header>
 
@@ -155,9 +156,14 @@ export function SubscriptionSection() {
         <div className="bg-card border border-border rounded-xl px-5 py-3 text-center text-sm text-muted-foreground">
           Plano ativo:{" "}
           <span className="font-semibold text-foreground">
-            {source.find((p) => p.id === (salon.demo || salon.subscription_plan))?.name || "Contrato anterior"}
+            {source.find((p) => p.id === (salon.effective_plan ?? salon.subscription_plan))?.name || "Contrato anterior"}
           </span>
         </div>
+        {!salon.demo && !planOpen && !hasBillingDocument(salon.document) && (
+          <p className="text-center text-sm text-muted-foreground">
+            Para emitir a primeira fatura, <a className="font-medium text-primary underline" href="/app?secao=settings#doc-value">cadastre seu CPF ou CNPJ</a>.
+          </p>
+        )}
         <Button type="button" size="lg" className="w-full" onClick={continueCheckout} disabled={pending || confirming || cancelling}>
           {pending ? "Abrindo fatura..." : salon.demo ? "Simular pagamento" : "Confirmar e ir ao pagamento"}
         </Button>

@@ -36,7 +36,7 @@ export function GallerySection() {
     return (
       <PlanLocked
         title="Galeria bloqueada"
-        detail={`O plano ${planLabel(salon.subscription_plan)} não inclui antes e depois. Esse recurso entra no plano Profissional. As fotos já salvas continuam guardadas.`}
+        detail={`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} não inclui antes e depois. Esse recurso entra no plano Profissional. As fotos já salvas continuam guardadas.`}
       />
     )
   }
