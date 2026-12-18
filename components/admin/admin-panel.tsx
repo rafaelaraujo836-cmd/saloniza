@@ -1,5 +1,7 @@
 "use client"
 
+import { CurrencyValue } from "@/components/currency-value"
+
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { eachDayOfInterval, format } from "date-fns"
@@ -453,7 +455,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
             </button>
           </div>
         </header>
-        <main className="min-w-0 flex-1 p-4 lg:p-6">
+        <main key={page} className="area-enter min-w-0 flex-1 p-4 lg:p-6">
         {page === "home" ? <DashboardPage token={token} onExpired={signOut} pulse={paymentPulse} query={search} /> : null}
         {page === "finance" ? <AdminFinancePage token={token} onExpired={signOut} query={search} /> : null}
         {page === "traffic" ? <AdminTrafficPage token={token} onExpired={signOut} query={search} /> : null}
@@ -950,7 +952,7 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
         </article>
         <article className="rounded-xl border border-border bg-card p-5">
           <p className="text-sm text-muted-foreground">Valor das empresas</p>
-          <p className="mt-2 text-2xl font-semibold">{valueLoading ? "..." : formatBRL(companyValue)}</p>
+          <p className="mt-2 text-2xl font-semibold">{valueLoading ? "..." : <CurrencyValue amount={companyValue} />}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {valueKind === "today" ? "Pago hoje." : valueKind === "week" ? "Pago na última semana." : valueKind === "month" ? "Pago neste mês." : valueKind === "days90" ? "Pago nos últimos 90 dias." : valueKind === "custom" ? "Pago no período escolhido." : "Total já pago, em qualquer período."}
           </p>
@@ -1038,7 +1040,7 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
         ))}
         <article className="rounded-xl border border-border bg-card p-5">
           <p className="text-sm text-muted-foreground">Total</p>
-          <p className="mt-2 text-2xl font-semibold">{formatBRL(data?.total || 0)}</p>
+          <p className="mt-2 text-2xl font-semibold"><CurrencyValue amount={data?.total || 0} /></p>
         </article>
       </div>
       <section className="rounded-xl border border-border bg-card px-5 py-4">

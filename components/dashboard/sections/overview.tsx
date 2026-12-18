@@ -1,5 +1,7 @@
 "use client"
 
+import { CurrencyValue } from "@/components/currency-value"
+
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { eachDayOfInterval, format } from "date-fns"
@@ -527,11 +529,11 @@ export function OverviewSection() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <MetricCard title="Faturamento" value={formatBRL(revenue)} change={revenueDelta.label} changeType={revenueDelta.type} icon={ArrowUpRight} delay={0} />
-        <MetricCard title="Saídas" value={formatBRL(outgoing)} change={outgoingDelta.label} changeType={outgoingType} icon={ArrowDownRight} delay={1} />
+        <MetricCard title="Faturamento" value={<CurrencyValue amount={revenue} />} change={revenueDelta.label} changeType={revenueDelta.type} icon={ArrowUpRight} delay={0} />
+        <MetricCard title="Saídas" value={<CurrencyValue amount={outgoing} />} change={outgoingDelta.label} changeType={outgoingType} icon={ArrowDownRight} delay={1} />
         <MetricCard
           title="Resultado"
-          value={formatBRL(profit)}
+          value={<CurrencyValue amount={profit} />}
           change={profitDelta.label}
           changeType={profitDelta.type}
           icon={Wallet}
@@ -540,7 +542,7 @@ export function OverviewSection() {
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Mesma conta do Financeiro neste período. O resultado inclui despesas, salários, comissões e produtos. Não é lucro líquido: imposto só entra se estiver lançado. Saldo de caixa: {formatBRL(current.cashBalance)}. Cancelamento sem estorno lançado continua no recebido.
+        Mesma conta do Financeiro neste período. O resultado inclui despesas, salários, comissões e produtos. Não é lucro líquido: imposto só entra se estiver lançado. Caixa estimado: {formatBRL(current.cashBalance)}. Cancelamento sem estorno lançado continua no recebido.
       </p>
 
       <div className="grid items-stretch gap-4 md:grid-cols-2">

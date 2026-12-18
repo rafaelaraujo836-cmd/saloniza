@@ -6,7 +6,7 @@ import type { LucideIcon } from "lucide-react";
 
 interface MetricCardProps {
   title: string;
-  value: string;
+  value: React.ReactNode;
   change: string;
   changeType: "positive" | "negative" | "neutral";
   icon: LucideIcon;
@@ -25,8 +25,8 @@ export function MetricCard({
 }: MetricCardProps) {
   return (
     <div
-      className="group relative bg-card border border-border rounded-xl p-5 hover:border-accent/50 transition-all duration-300 overflow-hidden animate-in fade-in slide-in-from-bottom-4"
-      style={{ animationDelay: `${delay * 100}ms`, animationFillMode: "both" }}
+      className="group relative bg-card border border-border rounded-xl p-5 hover:border-accent/50 transition-all duration-300 overflow-hidden animate-in fade-in slide-in-from-bottom-1"
+      style={{ animationDelay: `${delay * 40}ms`, animationFillMode: "both" }}
     >
       {/* Subtle gradient on hover */}
       <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -41,8 +41,8 @@ export function MetricCard({
           </div>
         </div>
 
-        <div className="flex items-end gap-3">
-          <span className={cn("text-2xl lg:text-3xl font-bold text-foreground tracking-tight", valueClassName)}>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className={cn("text-xl sm:text-2xl xl:text-3xl font-semibold text-foreground tracking-tight", valueClassName)}>
             {value}
           </span>
           <div

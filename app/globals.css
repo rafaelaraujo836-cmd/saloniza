@@ -405,3 +405,28 @@ html.light {
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Superfícies operacionais */
+main :is(h1,h2) { line-height: 1.22; }
+main :is(td, th) { vertical-align: middle; }
+main :is(input, textarea, select):focus-visible { outline-offset: 2px; }
+main :is(article,section).bg-card { border-radius: 1rem; }
+main button[disabled] { cursor: not-allowed; }
+main table tbody tr:hover { background: color-mix(in srgb, var(--primary) 4%, transparent); }
+.subscription-glass-card { max-width: none; border-radius: 1.25rem; box-shadow: none; }
+.offer-card { transition: border-color .16s, box-shadow .16s, transform .16s; }
+@media (prefers-reduced-motion: no-preference) {
+  .area-enter { animation: salon-enter .18s ease-out both; }
+  .demo-enter { animation: demo-focus .25s ease-out both; transform-origin: 50% 30%; }
+  @keyframes demo-focus { from { opacity:.5; transform:perspective(900px) rotateY(-2deg) translateZ(-16px); } }
+  [data-sonner-toast][data-type="success"] [data-icon] { animation: salon-confirm .23s ease-out; }
+  @keyframes salon-confirm { from { transform:scale(.6); opacity:.3; } 70% { transform:scale(1.1); } }
+  @media (hover:hover) {
+    .offer-card:hover, main button.bg-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgb(0 0 0 / .05); }
+  }
+}
+@media (max-width: 48rem) {
+  main :is(article,section).bg-card.p-5 { padding: 1rem; }
+  [data-slot="dialog-content"] { width:calc(100vw - 1.5rem); padding:1.125rem; }
+  .subscription-glass-card { margin-inline:auto; }
+}

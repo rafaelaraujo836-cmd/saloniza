@@ -1,5 +1,7 @@
 "use client"
 
+import { CurrencyValue } from "@/components/currency-value"
+
 import { useMemo, useState } from "react"
 import { Trash2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
@@ -111,9 +113,9 @@ export function FinanceSection() {
       </div>
       <div className="flex items-start justify-between gap-3">
         <div className="grid flex-1 gap-4 sm:grid-cols-3">
-          <Summary title="Faturamento do mês" value={formatBRL(month.billing)} />
-          <Summary title="Gastos do mês" value={formatBRL(month.outgoing)} />
-          <Summary title="Resultado do mês" value={formatBRL(month.result)} negative={month.result < 0} />
+          <Summary title="Faturamento do mês" value={<CurrencyValue amount={month.billing} />} />
+          <Summary title="Gastos do mês" value={<CurrencyValue amount={month.outgoing} />} />
+          <Summary title="Resultado do mês" value={<CurrencyValue amount={month.result} />} negative={month.result < 0} />
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -212,7 +214,7 @@ export function FinanceSection() {
   )
 }
 
-function Summary({ title, value, negative }: { title: string; value: string; negative?: boolean }) {
+function Summary({ title, value, negative }: { title: string; value: React.ReactNode; negative?: boolean }) {
   return (
     <article className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{title}</p>

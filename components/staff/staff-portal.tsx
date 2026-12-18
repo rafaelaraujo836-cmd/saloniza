@@ -1,5 +1,7 @@
 "use client"
 
+import { CurrencyValue } from "@/components/currency-value"
+
 import { OwnerSecurityCard } from "@/components/salon/owner-security"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -249,10 +251,10 @@ export function StaffPortal({ slug }: { slug: string }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
+        <main className="area-enter mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
           <section className="rounded-xl border border-border bg-card p-5">
             <h2 className="text-base font-semibold">Minha agenda</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Nos horários de hoje e dos próximos dias, chame a cliente no WhatsApp.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Confira seus próximos horários e os contatos liberados pelo estabelecimento.</p>
             <div className="mt-3 space-y-2">
               {board.appointments.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum horário nesta agenda.</p> : null}
               {board.appointments.map((item) => {
@@ -285,7 +287,7 @@ export function StaffPortal({ slug }: { slug: string }) {
           <section className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-semibold">Minhas comissões</h2>
-              <span className="text-sm font-semibold">{formatBRL(total)}</span>
+              <span className="text-sm font-semibold"><CurrencyValue amount={total} /></span>
             </div>
             <div className="mt-3 space-y-2">
               {board.commissions.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma comissão neste período.</p> : null}

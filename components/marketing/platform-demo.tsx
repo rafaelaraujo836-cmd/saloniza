@@ -66,13 +66,12 @@ export function PlatformDemo({ variant = "tour" }: { variant?: "hero" | "tour" }
   return (
     <figure className="mx-auto w-full">
       {variant === "tour" ? (
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Demonstração da plataforma">
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Demonstração da plataforma">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={active === tab.id}
+              aria-pressed={active === tab.id}
               onClick={() => setPanel(tab.id)}
               className={cn(
                 "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors",
@@ -118,7 +117,7 @@ export function PlatformDemo({ variant = "tour" }: { variant?: "hero" | "tour" }
               })}
             </ul>
           </aside>
-          <div className={cn("min-w-0 bg-background", variant === "tour" && "max-h-[40rem] overflow-y-auto")}>
+          <div key={active} className={cn("min-w-0 bg-background", variant === "tour" && "demo-enter", variant === "tour" && "max-h-[40rem] overflow-y-auto")}>
             {active === "overview" ? <OverviewPanel compact={variant === "hero"} /> : null}
             {active === "schedule" ? <SchedulePanel /> : null}
             {active === "finance" ? <FinancePanel /> : null}

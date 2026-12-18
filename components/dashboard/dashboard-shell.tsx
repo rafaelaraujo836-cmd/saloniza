@@ -282,7 +282,7 @@ export function DashboardShell({ initialSection }: { initialSection: Section }) 
               ) : null}
             </section>
           ) : null}
-          <div key={activeSection} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div key={activeSection} className="area-enter">
             {renderSection()}
           </div>
           <footer className="mt-8 border-t border-border pt-4">
