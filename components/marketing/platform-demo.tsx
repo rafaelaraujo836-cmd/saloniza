@@ -91,8 +91,8 @@ export function PlatformDemo({ variant = "tour" }: { variant?: "hero" | "tour" }
           <span className="h-2.5 w-2.5 rounded-full bg-success/80" />
           <span className="ml-2 truncate text-xs text-muted-foreground">Painel · {SALON}</span>
         </div>
-        <div className={cn("grid", variant === "hero" ? "grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]" : "grid-cols-[6.75rem_minmax(0,1fr)] sm:grid-cols-[10.5rem_minmax(0,1fr)]")}>
-          <aside className="border-r border-sidebar-border bg-sidebar p-2 sm:p-3">
+        <div className={cn("grid", variant === "hero" ? "grid-cols-1 sm:grid-cols-[8rem_minmax(0,1fr)]" : "grid-cols-[6.75rem_minmax(0,1fr)] sm:grid-cols-[10.5rem_minmax(0,1fr)]")}>
+          <aside className={cn("border-r border-sidebar-border bg-sidebar p-2 sm:p-3", variant === "hero" && "hidden sm:block")}>
             <p className="truncate px-2 pb-3 text-xs font-semibold text-sidebar-foreground sm:text-sm">{SALON}</p>
             <ul className="space-y-1">
               {menu.map((item) => {
@@ -102,7 +102,8 @@ export function PlatformDemo({ variant = "tour" }: { variant?: "hero" | "tour" }
                   <li key={item.id}>
                     <button
                       type="button"
-                      onClick={() => variant === "tour" && setPanel(item.id)}
+                      disabled={variant === "hero"}
+                      onClick={() => setPanel(item.id)}
                       className={cn(
                         "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs",
                         on ? "bg-sidebar-accent font-medium text-sidebar-foreground" : "text-muted-foreground",
@@ -137,10 +138,10 @@ function OverviewPanel({ compact }: { compact: boolean }) {
         <p className="text-sm font-semibold">Início</p>
         <p className="text-xs text-muted-foreground">Mensal</p>
       </div>
-      <div className={cn("grid gap-2", compact ? "grid-cols-1" : "sm:grid-cols-3")}>
+      <div className={cn("grid gap-2", compact ? "grid-cols-2 [&>div:first-child]:col-span-2" : "md:grid-cols-3")}>
         <Metric title="Faturamento" value={formatBRL(8420)} icon={ArrowUpRight} />
         <Metric title="Saídas" value={formatBRL(2140)} icon={ArrowDownRight} />
-        <Metric title="Lucro" value={formatBRL(6280)} icon={Wallet} />
+        <Metric title="Resultado" value={formatBRL(6280)} icon={Wallet} />
       </div>
       <MovementChart compact={compact} chartId={compact ? "hero" : "tour"} />
       {compact ? null : (
@@ -160,7 +161,7 @@ function OverviewPanel({ compact }: { compact: boolean }) {
           <p className="text-xs text-muted-foreground">Sexta, 11 de dezembro</p>
         </div>
         <ul className="divide-y divide-border">
-          {(compact ? appointments.slice(0, 3) : appointments).map((item) => (
+          {(compact ? appointments.slice(0, 2) : appointments).map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{item.client}</p>
@@ -186,7 +187,7 @@ function Metric({ title, value, icon: Icon }: { title: string; value: string; ic
           <Icon className="h-4 w-4 text-muted-foreground" />
         </span>
       </div>
-      <p className="text-lg font-semibold tracking-tight sm:text-2xl">{value}</p>
+      <p className="text-base font-semibold tracking-tight sm:text-lg">{value}</p>
     </div>
   )
 }

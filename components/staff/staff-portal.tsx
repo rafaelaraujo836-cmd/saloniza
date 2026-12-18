@@ -1,7 +1,7 @@
 "use client"
 
 import { OwnerSecurityCard } from "@/components/salon/owner-security"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { BrandLogo } from "@/components/brand-logo"
 import { PrivacyLink } from "@/components/legal/privacy-link"
@@ -45,6 +45,7 @@ export function StaffPortal({ slug }: { slug: string }) {
   const [pending, setPending] = useState(false)
   const [googlePending, setGooglePending] = useState(false)
   const [board, setBoard] = useState<Board | null>(null)
+  const invitation = useRef<string | null>(null)
   const [factor,setFactor] = useState("")
   const [denied, setDenied] = useState("")
 
@@ -57,7 +58,8 @@ export function StaffPortal({ slug }: { slug: string }) {
   useEffect(() => {
     const code = new URLSearchParams(location.hash.slice(1)).get("convite")
     if (code && /^[a-f0-9]{64}$/.test(code)) {
-      localStorage.setItem("pro-invite-" + slug, code)
+      invitation.current = code
+      try { sessionStorage.setItem("pro-invite-" + slug, code) } catch { /* mantém em memória */ }
       history.replaceState(null, "", location.pathname + location.search)
     }
     const supabase = createClient()
@@ -83,13 +85,16 @@ export function StaffPortal({ slug }: { slug: string }) {
       return
     }
     setFactor("")
-    const claimed = await supabase.rpc("accept_pro_invite", { p_slug: slug, p_code: localStorage.getItem("pro-invite-" + slug) })
+    let code = invitation.current
+    try { code ??= sessionStorage.getItem("pro-invite-" + slug) } catch { /* sem armazenamento */ }
+    const claimed = await supabase.rpc("accept_pro_invite", { p_slug: slug, p_code: code })
     if (claimed.error || claimed.data !== true) {
       setDenied("Abra o convite mais recente com o e-mail cadastrado pelo salão. O convite inicial vale 24 horas.")
       setBoard(null)
       return
     }
-    localStorage.removeItem("pro-invite-" + slug)
+    invitation.current = null
+    try { sessionStorage.removeItem("pro-invite-" + slug) } catch { /* sem armazenamento */ }
     const result = await supabase.rpc("staff_portal_board")
     if (result.error || !result.data) {
       setDenied("Não foi possível abrir a sua agenda.")

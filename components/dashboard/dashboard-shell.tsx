@@ -264,6 +264,7 @@ export function DashboardShell({ initialSection }: { initialSection: Section }) 
         <Header activeSection={activeSection} onOpenMenu={() => setMobileMenu(true)} />
         <SalonSetupDialog onOpenSettings={() => changeSection("settings")} />
         <main className="flex-1 overflow-auto p-4 lg:p-6">
+          {salon.demo && <div className="mb-4 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm"><strong>Estabelecimento de demonstração</strong> · Use dados fictícios. Cobranças e envios automáticos estão desativados.</div>}
           {notice ? (
             <section className="relative mb-6 rounded-xl border border-warning/40 bg-warning/10 px-5 py-4 pr-12">
               <button

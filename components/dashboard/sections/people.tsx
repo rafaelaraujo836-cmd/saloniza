@@ -320,6 +320,8 @@ function ClientsTable({
 }
 
 function ClientWhatsAppLink({ phone, name }: { phone: string; name: string }) {
+  const { salon } = useSalon()
+  if (salon.demo) return <span className="text-xs text-muted-foreground">Simulação</span>
   const href = digitsOnly(phone).length >= 10 ? whatsappHref(phone) : null
   if (!href) return null
   return (
@@ -1352,7 +1354,7 @@ function Field({
 }
 
 function ProAccess({ person }: { person: Employee }) {
-  const { reload } = useSalon()
+  const { reload, salon } = useSalon()
   const [link, setLink] = useState("")
   const [busy, setBusy] = useState(false)
   async function invite(revoke: boolean) {
@@ -1377,7 +1379,7 @@ function ProAccess({ person }: { person: Employee }) {
         }} /> {["Agenda", "Telefone da cliente", "Comissões"][i]}</label>)}
       <Button disabled={busy} variant="outline" onClick={()=>invite(false)}>Gerar novo convite</Button>
       {link && <><Button onClick={async()=>{await navigator.clipboard.writeText(link);toast.success("Convite copiado")}}>Copiar convite</Button>
-        <a href={(whatsappHref(person.phone || "") || "https://wa.me/") + "?text=" + encodeURIComponent("Seu convite para o Saloniza Pro vale 24 horas. " + link)} target="_blank" rel="noreferrer">Compartilhar pelo WhatsApp</a></>}
+        {!salon.demo && <a href={(whatsappHref(person.phone || "") || "https://wa.me/") + "?text=" + encodeURIComponent("Seu convite para o Saloniza Pro vale 24 horas. " + link)} target="_blank" rel="noreferrer">Compartilhar pelo WhatsApp</a>}</>}
       <Button variant="ghost" disabled={busy} onClick={()=>invite(true)}>Desativar acesso</Button>
     </div>
   </details>

@@ -53,12 +53,13 @@ export function SubscriptionSection() {
     const choice = new URLSearchParams(location.search).get("plano")
     if (choice === "business" || choice === "professional" || choice === "starter") setSelected(choice)
     looked.current = true
+    if (salon.demo) return
     void confirmSubscriptionPayment()
       .then((changed) => {
         if (changed) toast.success("Pagamento confirmado. O plano já está ativo.")
       })
       .catch(() => undefined)
-  }, [confirmSubscriptionPayment])
+  }, [confirmSubscriptionPayment, salon.demo])
 
   async function continueCheckout() {
     const plan = source.find((item) => item.id === selected)

@@ -1468,10 +1468,10 @@ function CompanyCard({
               <div className="mt-2 space-y-2">
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   <PlanMark planId={company.subscription_plan} />
-                  Plano {currentPlanName} · {company.subscription_active ? "Assinatura ativa" : "Sem assinatura"}
+                  Plano {currentPlanName} · {company.demo_plan ? "Demonstração" : company.subscription_active ? "Assinatura ativa" : "Sem assinatura"}
                 </p>
                 <p className="text-sm text-muted-foreground">{company.whatsapp ? maskPhone(company.whatsapp) : "Sem WhatsApp"}</p>
-                {whatsappHref(company.whatsapp || "") ? (
+                {!company.demo_plan && whatsappHref(company.whatsapp || "") ? (
                   <a
                     href={whatsappHref(company.whatsapp || "") || undefined}
                     target="_blank"

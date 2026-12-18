@@ -315,7 +315,7 @@ function AppointmentRow({
   const price = service ? formatBRL(service.price) : "A combinar"
   const when = formatAppointmentDate(item.scheduled_at)
   const time = item.starts_at.slice(0, 5)
-  const whatsappHref = client?.phone
+  const whatsappHref = !salon.demo && client?.phone
     ? whatsappMessageHref(
         client.phone,
         fillBookingWhatsAppMessage(salon.whatsapp_booking_message, {
