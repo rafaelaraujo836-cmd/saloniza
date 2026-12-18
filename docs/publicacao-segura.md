@@ -1,5 +1,7 @@
 # Publicação segura
 
+Para a versão consolidada, seguir [o procedimento único](PUBLICACAO-SALONIZA.md). As anotações abaixo registram a preparação anterior.
+
 Não publicar esta branch direto em produção. A ordem recomendada:
 
 1. Confirmar backup restaurável do banco e uma cópia dos arquivos. A rotina já restaurou dados e arquivo fictícios no `saloniza-testes`. A cópia automática externa ainda espera a autorização do Google Drive e a chave do projeto isolado.

@@ -1,0 +1,48 @@
+# Procedimento único para publicação da Saloniza
+
+Este roteiro exige aprovação do responsável após revisão externa. Até lá, manter o domínio, o banco real e a branch main inalterados. Nunca promover diretamente um Preview que tenha variáveis do laboratório.
+
+## 1. Preparar a janela
+
+1. Registrar o SHA aprovado, versão ativa da Vercel, versões do banco, políticas RLS, configurações de Auth, tarefas agendadas e nomes das variáveis por ambiente. Conferir o diff desde a versão realmente instalada. Suspender gravações durante migrações incompatíveis e planejar reprocessamento idempotente dos eventos de cobrança.
+2. Confirmar revisão jurídica de privacidade, bases de tratamento, consentimento, retenção e contato do controlador. Revisar MFA das contas de infraestrutura e canais de alerta. Nunca incluir dados de clientes ou credenciais no repositório.
+3. Confirmar que as telas internas, permissões, recuperação e os fluxos de pagamento passaram na homologação. Registrar evidências sem dados pessoais. Interromper a publicação ao primeiro bloqueio.
+
+## 2. Backup e restauração obrigatórios
+
+Fazer cópia imediata consistente de produção antes de qualquer escrita. Exportar esquema, dados, políticas, funções, gatilhos, extensões e agendamentos com mecanismo suportado pelo provedor. Incluir os dados comerciais do esquema privado, termos congelados, condições demo e histórico de acertos. Proteger separadamente Auth, identidades, fatores e material de recuperação. Inventariar Vault, chaves de criptografia, credenciais de integração e variáveis do servidor em cofre com acesso restrito. Não usar o script de laboratório para produção.
+
+Copiar separadamente todos os objetos de Storage com caminhos, metadados, permissões, contagem, bytes e SHA-256. Cifrar cópias, manter chaves fora do arquivo e verificar abertura. Não transferir conteúdo real ao Drive sem autorização específica. Restaurar em destino segregado autorizado para recuperação, sem integração de envio ou cobrança, conferir contagens, vínculos, hashes, políticas e acessos. Nunca carregar dados reais no saloniza-testes. Sem restauração comprovada, interromper.
+
+## 3. Banco e servidor
+
+Comparar as migrações pelo conteúdo além dos identificadores. No laboratório, o registro 20261218000944 reúne os seis arquivos de consolidação. Não aplicar esses arquivos novamente sobre esse registro. A migração trial_business_lab é exclusiva do laboratório. Não importar contas fictícias, sessões, chaves ou configurações desse ambiente.
+
+Partindo da base 8fa10a3, revisar os seguintes grupos e aplicar somente o que estiver ausente, em ordem, após ensaio em cópia de estrutura com dados fictícios.
+
+1. 20261216020000 e 20261216030000 para proteção de cobrança, titularidade, teste e auditoria.
+2. 20261216040000 e 20261216050000 para indicação única e separação da vitrine.
+3. 20261216180000 para privacidade, segurança e monitoramento.
+4. 20261216203000 e 20261217210000 para sessão administrativa e validação. Configurar o SHA-256 da chave exclusiva do servidor em private.admin_gate na mesma janela, antes de reabrir o acesso. Conferir a correspondência sem imprimir o segredo. Validar que o administrador existente pode entrar. Testar a identidade dedicada de recuperação e o método OTP do provedor antes de ativar a exigência pessoal.
+5. 20261218010000 até 20261218060000, em sequência, para recuperação, demonstração, convites, ofertas, acertos e verificação de fatores. As substituições de funções conferem trechos da definição anterior. Se a versão divergir, interromper e reconciliar o código antes de prosseguir.
+6. Conferir contratos, preços históricos e assinaturas pendentes contra o provedor. A captura automática preserva o catálogo vigente na migração e não reconstitui acordos históricos desconhecidos. Confirmar sete dias de Business desde a primeira criação sem redefinir prazos existentes. Preservar personalizações. Manter a cobrança obrigatória desligada.
+
+Na Vercel, separar NEXT_PUBLIC_SUPABASE_URL e a chave publicável ou anônima das variáveis exclusivas do servidor SUPABASE_SERVICE_ROLE_KEY, ADMIN_SESSION_GATE e ADMIN_MFA_KEY. Conferir os callbacks e URLs permitidas do Google e recuperação. Validar uma conta administrativa única, independente do Auth de salão. Não reutilizar a chave do Preview. Conferir material criptográfico existente antes de qualquer rotação.
+
+## 4. Imagens privadas
+
+Inventariar referências, titulares, permissões e caminhos compartilhados. Confirmar salon-private sem acesso público e salon-media apenas para vitrine autorizada. Fazer ensaio com fotos fictícias. O script scripts/move-private-media.mjs exige RUN_MEDIA_MOVE e uma autorização adicional específica para produção. Ele copia, compara SHA-256, verifica se o registro ainda aponta para a origem e então remove a cópia pública. Essa remoção é destrutiva. Exigir autorização e backup restaurável. Se houver referências compartilhadas, reconciliar antes. Conferir URLs assinadas e recusa ao acesso anônimo e de outro estabelecimento. Não republicar conteúdo privado para reverter um erro.
+
+## 5. Pagamentos e mensagens
+
+Validar no Sandbox a escolha da oferta, preço, resumo, pagamento pendente e confirmado, duplicidade, valor divergente, cancelamento, vencimento, estorno, contestação, pagamento antecipado e indicações. Não confundir testes locais com confirmação do Asaas. Somente após homologação e autorização comercial, configurar ASAAS_API_URL, ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN de produção no servidor e webhook HTTPS em /api/asaas/webhook. Conferir vínculo ao estabelecimento e idempotência. Não alterar contratos ou ativar cobrança global automaticamente. Conferir opt-out, modelos e credenciais de WhatsApp por titular. Não usar envio real no ensaio.
+
+## 6. Publicar e verificar
+
+Após aprovação, integrar o SHA revisado pelo processo normal do GitHub e gerar um build com variáveis próprias de produção. Confirmar que / exibe a página pública e que /admin, /app e /profissional possuem identificadores, ícones, manifestos e service workers individuais. Validar também os links de agenda e convite, login, logout independente, troca de senha, isolamento, ausência de cache privado e atualização de aplicações anteriormente instaladas. Testar instalação, encerramento e reabertura em iPhone e Android reais. Configurar pessoalmente TOTP administrativo e guardar códigos de uso único fora do repositório após validar recuperação.
+
+Verificar /api/health, falhas de autenticação, logs sem segredos, uso de banco, Storage, tráfego, duração e erros das funções. Confirmar destino de alertas, relógio das rotinas na branch padrão, cópia externa, retenção e recuperação de incidente. Usar docs/monitoramento.md e docs/resposta-a-incidentes.md.
+
+## 7. Reverter se necessário
+
+Diante de indisponibilidade, exposição de dados, incompatibilidade ou erro de cobrança, suspender gravações e integrações afetadas. Preservar evidências e eventos recebidos desde o backup. Restaurar a versão da aplicação compatível com o banco. Para a dupla de sessões, revisar os scripts de supabase/rollback na ordem validation e lifetime. Eles não revertem a consolidação. Para os outros módulos usar as definições anteriores preservadas e reconciliação das novas gravações. Não apagar tabelas, reexpor arquivos privados ou restaurar o banco sobre transações posteriores sem análise e autorização. Validar novamente acessos, dados e alertas antes da reabertura.

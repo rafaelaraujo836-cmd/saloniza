@@ -1,5 +1,23 @@
 # Continuidade da Saloniza
 
+## Consolidação para revisão
+
+Base preservada em 4cceb56. A série de commits de 136d880 a 2ff0b59 inclui identidade dedicada de recuperação, demonstração, convites, atualização visual, catálogo, checkout, acertos, proteção de cópias e verificações. Ver [roteiro único de publicação](PUBLICACAO-SALONIZA.md). Nada foi publicado em produção.
+
+### Estado do laboratório
+
+- Supabase saloniza-testes registrou as seis migrações 0100 a 0600 juntas como 20261218000944. Não reaplicar por diferença de timestamp. O ajuste trial_business_lab foi autorizado especificamente para o laboratório após ensaio com reversão automática.
+- Última leitura confirmou sete dias de Business, cobrança obrigatória desligada, três ofertas, uma conta administrativa, nenhum fator administrativo ativado e nenhum salão marcado como demonstração. Todas as tabelas públicas consultadas tinham RLS ativa. Isso não substitui revisão das políticas.
+- O administrador concede ou retira a demonstração em Estabelecimentos após cadastro normal do salão. Usar uma conta nova sem vínculo financeiro ou de indicação. A condição é gravada em private.demo_salons. Mensagens automáticas ficam retidas, pagamentos de assinatura são bloqueados e o botão de simulação não gera fatura. Simulação local não comprova o processamento no provedor.
+- Ofertas comerciais vêm de platform_catalog. Alterações em admin_publish_offer ficam em private.plan_history. Verificar assinaturas legadas contra o provedor antes de publicar. O portal conserva as permissões do proprietário. Convites individuais duram 24 horas e são invalidados na reemissão. Usar o mesmo navegador na primeira ativação.
+- Pagamentos de atendimento e comissões são confirmados juntos. Acertos individuais e em lote são registros manuais sem transferência bancária. O caixa desconta comissões efetivamente pagas. Salários rateados e despesas recorrentes ainda tornam o indicador uma estimativa. Estorno após acerto precisa de conciliação do titular.
+
+### Evidências e limites
+
+- tests/consolidation.integration.sql e tests/trial-business.integration.sql usam dados fictícios e ROLLBACK. Ensaiados isolamento, vínculo de profissional, revogação, cobrança de atendimento, acerto repetido, estorno, ocultação de oferta e não reinício do teste. Rodar apenas no laboratório, após revisar operações e autorização. A integração de sessão anterior também exige banco isolado.
+- Chrome em perfil temporário nas larguras 375, 390, 430, 768 e 1440 para a página pública, os três acessos, cadastro e duas recuperações. Sem testes físicos de instalação. Scripts de validação adicionais em scripts/ci/preview-smoke.mjs e tests/restore-local.test.ts.
+- Faltam homologação autenticada completa e confirmação de recuperação por e-mail, aprovação do Asaas Sandbox, instalação física, revisão externa e jurídica, cópia externa integral restaurável e alerta agendado comprovado. A chave pública local não autoriza backup completo. Não registrar segredos nem importar contas fictícias para produção.
+
 ## Etapa 1 — sessões e aplicativos
 
 Commit local de preservação 583eeaa. Migrações admin_session_lifetime e admin_session_validation aplicadas apenas em saloniza-testes após ensaio com reversão. A chave ADMIN_SESSION_GATE é sensível e exclusiva do Preview desta branch. O hash correspondente foi cadastrado no banco isolado durante a aplicação, fora do Git. Sem esse vínculo a autenticação falha fechada. Não aplicar automaticamente em outro ambiente. Para reverter, usar os scripts em supabase/rollback na ordem validation e lifetime e retornar o servidor à versão compatível. Preservar as cópias privadas das funções.
