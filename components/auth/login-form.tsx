@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { formatBRL } from "@/lib/format"
 import { checkoutDestination } from "@/lib/checkout-intent"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -43,11 +44,9 @@ function writeSavedLogins(logins: SavedLogin[]) {
   localStorage.setItem(SAVED_LOGINS_KEY, JSON.stringify(logins.slice(0, 8)))
 }
 
-export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
+export function LoginForm({ initialMode = "login", offer, requested }: { initialMode?: "login" | "signup"; offer?: {name:string;price:number}; requested?:boolean }) {
   const router = useRouter()
   const [mode, setMode] = useState<"login" | "signup" | "recover" | "mfa">(initialMode)
-  const [hasPlan, setHasPlan] = useState(false)
-  useEffect(() => { setHasPlan(destination() !== "/app") }, [])
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [mfaFactor, setMfaFactor] = useState("")
   const [mfaChallenge, setMfaChallenge] = useState("")
@@ -260,7 +259,10 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         <h1 className="text-xl font-semibold text-foreground">
           {mode === "recover" ? "Recuperar senha" : mode === "mfa" ? "Segundo fator" : mode === "login" ? "Entrar" : "Criar conta"}
         </h1>
-        {hasPlan ? <p className="text-sm text-muted-foreground">Seu plano está selecionado. Após entrar, confira o valor mensal antes de confirmar o pagamento.</p> : mode === "signup" ? (
+        {offer ? <div className="mt-4 rounded-xl border border-primary/25 bg-primary/5 p-4" data-testid="selected-offer">
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><strong>{offer.name}</strong><span className="font-semibold tabular-nums">{formatBRL(offer.price)}<span className="text-xs font-normal">/mês</span></span></div>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Confirme a contratação depois de entrar. <a className="underline" href="/#planos">Trocar plano</a></p>
+        </div> : requested ? <p role="status">Oferta indisponível. <a className="underline" href="/#planos">Ver planos</a></p> : mode === "signup" ? (
           <p className="text-sm text-muted-foreground">Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento.</p>
         ) : null}
         {fromReferral && mode === "signup" ? (

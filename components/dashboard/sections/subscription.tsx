@@ -35,7 +35,7 @@ export function SubscriptionSection() {
       tagline: plan.tagline,
       price: plan.price,
       highlighted: plan.highlighted,
-      features: plan.features.map((feature) => feature.label).concat(plan.portal ? ["Portal dos profissionais"] : []),
+      features: plan.features.map((feature) => feature.label).concat(plan.portal ? ["Portal individual dos profissionais"] : []),
     }))
   }, [catalog])
   const plans = useMemo(() => {
@@ -135,7 +135,7 @@ export function SubscriptionSection() {
           {search ? "Nenhum plano para esta busca." : "Ofertas indisponíveis. Atualize a página para tentar novamente."}
         </div>
       ) : (
-        <div className="flex flex-wrap items-stretch justify-center gap-6 lg:gap-8">
+        <div className="grid items-stretch gap-5 xl:grid-cols-3">
           {plans.map((plan) => (
             <SubscriptionPlanCard
               key={plan.id}

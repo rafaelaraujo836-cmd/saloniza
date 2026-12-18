@@ -1,0 +1,6 @@
+update public.platform_features set label='Profissionais ilimitados' where id='funcionarios_ilimitados' and label='Funcionárias ilimitadas';
+update public.platform_features set label='Múltiplos usuários administrativos' where id='usuarios' and label='Múltiplos usuários na conta';
+update public.platform_features set label='Confirmações e lembretes pelo WhatsApp' where id='whatsapp' and label='Integração com WhatsApp';
+update public.platform_plans set tagline='Agenda, clientes e finanças para quem atende sozinho ou com uma equipe pequena.' where id='starter' and tagline='Ideal para cabeleireiras que estão começando e querem organizar o salão.';
+update public.platform_plans set tagline='Organize uma equipe em crescimento, acompanhe o estoque e mostre resultados.' where id='professional' and tagline='Para salões em crescimento que precisam de mais controle e visibilidade.';
+update public.platform_plans set tagline='Para salões, barbearias e clínicas que precisam de lembretes e relatórios.' where id='business' and tagline='Solução completa para salões que querem escalar com máxima performance.';

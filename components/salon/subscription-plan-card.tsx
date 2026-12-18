@@ -24,14 +24,14 @@ export function SubscriptionPlanCard({
         (plan.highlighted || selected) && "subscription-glass-card--active",
       )}
     >
-      <div className="space-y-5 p-6">
-        <header className="subscription-glass-inner space-y-2">
-          <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-1 flex-col gap-5 p-6">
+        <header className="subscription-glass-inner space-y-2 xl:min-h-36">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="text-xl font-semibold leading-tight text-foreground">{plan.name}</h2>
             {plan.highlighted ? (
               <Badge className="subscription-glass-badge gap-1 rounded-full px-3 py-1">
                 <Sparkles className="h-3 w-3 text-warning" />
-                Mais popular
+                Recomendado
               </Badge>
             ) : null}
           </div>
@@ -43,7 +43,7 @@ export function SubscriptionPlanCard({
           <span className="pb-1 text-sm font-medium text-muted-foreground">/mês</span>
         </div>
 
-        <ul className="subscription-glass-inner space-y-2.5">
+        <ul className="subscription-glass-inner flex-1 space-y-2.5">
           {plan.features.map((feature) => (
             <li key={feature} className="flex items-start gap-3 text-sm text-foreground/90">
               <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />

@@ -36,10 +36,10 @@ const nav = [
 ]
 
 const benefits = [
-  { title: "Mais tempo para você", text: "Simplifique as tarefas administrativas e dedique mais tempo aos seus clientes e ao crescimento do seu negócio." },
-  { title: "Controle financeiro", text: "Faturar bem não significa lucrar bem. Saiba quanto entra, quanto sai e quanto realmente sobra no seu negócio." },
-  { title: "Agendamentos sem interrupções", text: "Permita que seus clientes consultem os horários disponíveis e agendem online pelo link exclusivo do seu estabelecimento, sem depender de conversas para marcar cada atendimento." },
-  { title: "Tudo em um só lugar", text: "Centralize clientes, profissionais, serviços, comissões e pagamentos em uma única plataforma, sem depender de informações espalhadas em cadernos, planilhas e mensagens." },
+  { title: "Atenda sem interrupções", text: "Enquanto você atende, seus clientes escolhem horários livres pelo link." },
+  { title: "Acompanhe o caixa", text: "Veja o que entrou, as despesas do período e as comissões a pagar." },
+  { title: "Organize a equipe", text: "Cada profissional consulta a própria agenda pelo Saloniza Pro." },
+  { title: "Conheça seus clientes", text: "Encontre o histórico de atendimentos sem procurar em conversas." },
 ]
 
 const primaryFeatures = [
@@ -54,7 +54,7 @@ const secondaryFeatures = [
   { icon: Scissors, title: "Serviços e preços", text: "O catálogo, com valor e duração, vale para a agenda e para o link." },
   { icon: Package, title: "Produtos e estoque", text: "Registre a entrada, a venda no balcão e o que saiu do estoque." },
   { icon: Images, title: "Galeria antes e depois", text: "Guarde as fotos do resultado, ligadas à cliente e ao serviço." },
-  { icon: MessageCircle, title: "Confirmações e lembretes pelo WhatsApp", text: "Envie confirmações e lembretes de agendamentos pelo WhatsApp Business do seu estabelecimento, mediante configuração da integração." },
+  { icon: MessageCircle, title: "Confirmações e lembretes pelo WhatsApp", text: "Configure confirmações, lembretes de 24 h e 1 h e aviso no horário do atendimento." },
   { icon: Sheet, title: "Relatórios", text: "Exporte planilhas do financeiro, da agenda, das comissões, das clientes e das vendas." },
 ]
 
@@ -69,14 +69,14 @@ const faqs = [
   { q: "Preciso entender de tecnologia para utilizar a Saloniza?", a: "Não. A conta é criada com e-mail e senha, ou com Google. O painel está em português, e a cliente agenda pelo link do estabelecimento." },
   { q: "A Saloniza serve para salões, barbearias e profissionais da estética?", a: "Sim. Ela organiza agenda, equipe, clientes, serviços e financeiro de estabelecimentos que atendem com horário marcado." },
   { q: "Meus clientes conseguem agendar pela internet?", a: "Sim. Cada estabelecimento tem um link exclusivo. A cliente escolhe o serviço, a profissional e um horário livre, e o horário entra na agenda." },
-  { q: "Como funciona a integração com o WhatsApp?", a: "Não é chatbot nem atendimento automático de conversas. Nos planos com essa integração, o estabelecimento configura a própria API do WhatsApp Business. Com o modelo aprovado, a Saloniza envia a confirmação do agendamento e os lembretes de 24 horas e de 1 hora." },
+  { q: "Como funciona a integração com o WhatsApp?", a: "Use a API do seu WhatsApp Business com modelos aprovados. Ative a confirmação, os lembretes de 24 h e 1 h e o aviso no horário, respeitando as preferências de cada cliente. Não inclui chatbot." },
   { q: "Qual a diferença entre os planos?", a: "" },
   { q: "Como funciona a contratação e o cancelamento?", a: "Experimente os recursos Business por 7 dias grátis a partir do cadastro do seu primeiro estabelecimento. Não há cobrança nesse período. Apagar o estabelecimento e criar outro não recomeça esse prazo. Depois, a cobrança é mensal, pela Asaas, com Pix, boleto ou cartão, e só começa se você escolher um plano. O plano vale depois que o pagamento é confirmado. Em Assinatura, o cancelamento interrompe a cobrança e os dados do estabelecimento continuam salvos." },
 ]
 
 export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
-  const comparison = Array.from(new Set(plans.flatMap(p => p.features.map(f => f.label)).concat("Portal dos profissionais")))
-  const differences = plans.map(p => p.name + " — " + p.features.map(f => f.label).join(", ")).join(". ")
+  const comparison = Array.from(new Set(plans.flatMap(p => p.features.map(f => f.label)).concat("Portal individual dos profissionais")))
+  const differences = plans.map(p => p.name + " (" + formatBRL(p.price) + "/mês) — " + p.tagline).join(" ")
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -163,7 +163,7 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
 
         <section id="beneficios" className="border-y border-border">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
-            <h2 className="max-w-2xl text-3xl font-semibold leading-tight">Você abriu seu negócio para atender clientes, não para passar o dia administrando.</h2>
+            <h2 className="max-w-2xl text-3xl font-semibold leading-tight">Mais tempo para quem você atende.</h2>
             <div className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
               {benefits.map((item) => (
                 <article key={item.title} className="border-t border-border pt-5">
@@ -178,23 +178,14 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
         <section id="tempo" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
           <div className="max-w-2xl">
             <h2 className="text-3xl font-semibold">Seu tempo também vale dinheiro.</h2>
-            <p className="mt-3 text-lg text-muted-foreground">Simule o valor potencial desse tempo. A estimativa não garante economia nem faturamento adicional.</p>
           </div>
           <TimeValueCalculator />
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <p className="max-w-xl text-lg font-medium">Quanto custa o seu tempo? E quanto custa organizar sua gestão?</p>
-            <Button asChild>
-              <a href="#planos">Conhecer os planos</a>
-            </Button>
-          </div>
-          <p className="mt-4 max-w-2xl text-sm text-muted-foreground">
-            A simulação mostra o valor potencial dessas horas se fossem recuperadas e usadas em atendimentos remunerados. Não há garantia de economia nem de faturamento.
-          </p>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">Estimativa baseada nos valores informados. A simulação não garante economia de tempo nem faturamento adicional.</p>
         </section>
 
         <section id="recursos" className="border-y border-border bg-card/40">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
-            <h2 className="max-w-2xl text-3xl font-semibold leading-tight">Tudo o que você precisa para gerenciar seu negócio em um só lugar.</h2>
+            <h2 className="max-w-2xl text-3xl font-semibold leading-tight">Da agenda ao fechamento do mês</h2>
             <div className="mt-10 grid gap-8 sm:grid-cols-2">
               {primaryFeatures.map((feature) => {
                 const Icon = feature.icon
@@ -222,9 +213,6 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
                         <h3 className="font-semibold">{feature.title}</h3>
                       </div>
                       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{feature.text}</p>
-                      {feature.title.startsWith("Confirmações") ? (
-                        <p className="mt-1 text-xs text-muted-foreground">A confirmação sai quando o horário é marcado. O lembrete sai 1 hora antes, se o modelo de lembrete estiver configurado. O guia fica dentro da Saloniza.</p>
-                      ) : null}
                     </div>
                   </li>
                 )
@@ -252,69 +240,68 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
         <section id="planos" className="border-y border-border bg-card/40">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
             <div className="max-w-2xl">
-              <h2 className="text-3xl font-semibold">Uma gestão profissional por menos do que você imagina.</h2>
+              <h2 className="text-3xl font-semibold">Escolha o plano para sua rotina</h2>
               <p className="mt-3 text-muted-foreground">
-                Escolha o plano ideal para o momento do seu negócio e tenha mais organização, controle e praticidade. Experimente os recursos Business por 7 dias grátis a partir do cadastro do seu primeiro estabelecimento. Não há cobrança automática. Recriar o estabelecimento não reinicia o teste.
+                Experimente os recursos Business por 7 dias grátis a partir do cadastro do seu primeiro estabelecimento. Não há cobrança automática. Recriar o estabelecimento não reinicia o teste.
               </p>
             </div>
-            <div className="mt-8 grid gap-4 lg:grid-cols-3">
+            <div className="mt-10 grid gap-x-5 gap-y-7 lg:grid-cols-3">
               {!plans.length && <p role="status">Planos indisponíveis no momento. <button className="underline" onClick={()=>window.location.reload()}>Tentar novamente</button></p>}
               {plans.map((plan) => (
                 <article
                   key={plan.id}
                   className={cn(
-                    "flex flex-col rounded-2xl border bg-background p-6",
+                    "offer-card relative flex flex-col rounded-2xl border bg-background p-6 lg:row-span-6 lg:grid lg:grid-rows-subgrid lg:gap-y-0",
                     plan.highlighted ? "border-primary" : "border-border",
                   )}
                 >
-                  {plan.highlighted ? <p className="text-xs font-semibold uppercase tracking-wide text-primary">Recomendado</p> : null}
+                  {plan.highlighted ? <p className="absolute -top-3 left-5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Recomendado</p> : null}
                   <h3 className="mt-1 text-xl font-semibold">{plan.name}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{plan.tagline}</p>
-                  <p className="mt-4 text-3xl font-semibold">
+                  <p className="mt-5 text-3xl font-semibold tracking-tight tabular-nums">
                     {formatBRL(plan.price)}
                     <span className="ml-1 text-sm font-normal text-muted-foreground">/mês</span>
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">cerca de {formatBRL(plan.price / 30)} por dia</p>
                   <ul className="mt-5 flex-1 space-y-2 text-sm">
-                    {plan.features.map(f => f.label).concat(plan.portal ? ["Portal dos profissionais"] : []).map((item) => (
+                    {plan.features.map(f => f.label).concat(plan.portal ? ["Portal individual dos profissionais"] : []).map((item) => (
                       <li key={item} className="flex gap-2">
                         <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                         <span>{item}</span>
                       </li>
                     ))}
                   </ul>
-                  {plan.features.some(f => f.id === "whatsapp") ? (
-                    <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                      Confirmações e lembretes de 24 horas e de 1 hora, pela API do WhatsApp Business do estabelecimento. Não é atendimento automático de conversas.
-                    </p>
-                  ) : null}
                   <Button className="mt-6 w-full" variant={plan.highlighted ? "default" : "outline"} asChild>
                     <Link href={"/login?criar=1&plano=" + plan.id}>Assinar {plan.name}</Link>
                   </Button>
                 </article>
               ))}
             </div>
-            <div className="mt-8 hidden overflow-x-auto md:block">
+            {plans.length > 0 && <details className="group mt-8 rounded-2xl border border-border bg-background">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-5 py-4 font-semibold [&::-webkit-details-marker]:hidden">Comparar todos os recursos<ChevronDown className="size-5 transition-transform group-open:rotate-180" /></summary>
+              <p className="px-5 pb-4 text-sm text-muted-foreground">O portal individual permite consultar a própria agenda e as comissões autorizadas. Usuários administrativos são acessos à gestão do estabelecimento.</p>
+              <div className="overflow-x-auto rounded-b-2xl" role="region" aria-label="Comparação de planos" tabIndex={0}>
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="py-2 pr-3 font-medium">Incluso</th>
+                    <th className="sticky left-0 bg-background px-4 py-3 font-medium">Recurso</th>
                     {plans.map((plan) => <th key={plan.id} className="px-3 py-2 font-medium">{plan.name}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {comparison.map((row) => (
                     <tr key={row} className="border-b border-border">
-                      <td className="py-2 pr-3">{row}</td>
+                      <th scope="row" className="sticky left-0 w-40 bg-background px-4 py-3 text-sm font-normal sm:w-64">{row}</th>
                       {plans.map((plan) => {
-                        const included = row === "Portal dos profissionais" ? plan.portal : plan.features.some(f => f.label === row)
+                        const included = row === "Portal individual dos profissionais" ? plan.portal : plan.features.some(f => f.label === row)
                         return <td key={plan.id} className="px-3 py-2">{included ? "Sim" : "—"}</td>
                       })}
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </details>}
           </div>
         </section>
 

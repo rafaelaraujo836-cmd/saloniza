@@ -33,14 +33,14 @@ export function TimeValueCalculator() {
           <Field label="Dias trabalhados por mês" value={days} max={31} step="1" onChange={setDays} />
           <Field label="Valor de uma hora de atendimento" prefix="R$" value={rate} step="1" onChange={setRate} />
         </form>
-        <div className="flex flex-col justify-center gap-6 border-t border-border bg-secondary/40 p-5 sm:p-7 lg:border-t-0 lg:border-l">
+        <div aria-live="polite" className="flex flex-col justify-center gap-6 border-t border-border bg-secondary/40 p-5 sm:p-7 lg:border-t-0 lg:border-l">
           <div>
             <p className="text-sm text-muted-foreground">Horas dedicadas à administração por mês</p>
             <p className="mt-1 text-4xl font-semibold tracking-tight">{formatHours(result.monthHours)} h</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Valor produtivo potencial</p>
-            <p className="mt-1 text-5xl font-semibold tracking-tight text-primary">{formatBRL(result.monthValue)}</p>
+            <p className="mt-1 break-words text-3xl font-semibold tracking-tight text-primary tabular-nums sm:text-4xl">{formatBRL(result.monthValue)}</p>
           </div>
         </div>
       </div>
