@@ -1,3 +1,4 @@
+import { checkoutDestination } from "@/lib/checkout-intent"
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseEnv } from "@/lib/supabase/env"
@@ -90,6 +91,7 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname === "/manifest.webmanifest"
 
   const isOpen = request.nextUrl.pathname === "/app" || isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi
+  if (data?.claims || isStaffPortal) supabaseResponse.headers.set("cache-control", "private, no-store")
   if (!data?.claims && !isOpen) {
     const url = request.nextUrl.clone()
     const fromApp = request.nextUrl.pathname === "/app" || request.nextUrl.pathname.startsWith("/app/")
@@ -104,7 +106,7 @@ export async function proxy(request: NextRequest) {
   if (secondFactor && !isLogin && (request.nextUrl.pathname === "/app" || !isOpen)) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
-    url.search = "etapa=mfa"
+    url.searchParams.set("etapa","mfa")
     return copySession(supabaseResponse, NextResponse.redirect(url))
   }
 
@@ -112,8 +114,9 @@ export async function proxy(request: NextRequest) {
     const { data: userData } = await supabase.auth.getUser()
     if (userData.user) {
       const url = request.nextUrl.clone()
-      url.pathname = "/app"
-      url.search = ""
+      const target = new URL(checkoutDestination(request.nextUrl.searchParams.get("plano")), url)
+      url.pathname = target.pathname
+      url.search = target.search
       return copySession(supabaseResponse, NextResponse.redirect(url))
     }
   }
@@ -121,7 +124,7 @@ export async function proxy(request: NextRequest) {
   if (secondFactor && isLogin && request.nextUrl.searchParams.get("etapa") !== "mfa") {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
-    url.search = "etapa=mfa"
+    url.searchParams.set("etapa","mfa")
     return copySession(supabaseResponse, NextResponse.redirect(url))
   }
 
