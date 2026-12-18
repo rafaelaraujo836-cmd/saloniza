@@ -50,7 +50,7 @@ const primaryFeatures = [
 ]
 
 const secondaryFeatures = [
-  { icon: Percent, title: "Controle de comissões", text: "O valor de cada profissional entra no financeiro, junto com o restante do mês." },
+  { icon: Percent, title: "Controle de comissões", text: "Ao confirmar o pagamento do atendimento, a comissão é calculada conforme a regra da equipe." },
   { icon: Scissors, title: "Serviços e preços", text: "O catálogo, com valor e duração, vale para a agenda e para o link." },
   { icon: Package, title: "Produtos e estoque", plan: "Profissional e Business", text: "Registre a entrada, a venda no balcão e o que saiu do estoque." },
   { icon: Images, title: "Galeria antes e depois", plan: "Profissional e Business", text: "Guarde as fotos do resultado, ligadas à cliente e ao serviço." },
@@ -146,20 +146,19 @@ export function LandingPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Salões, barbearias e estética</p>
               <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-5xl">
-                Menos tempo administrando. Mais tempo fazendo seu negócio crescer.
+                Mais tempo para atender. Menos tempo administrando.
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Organize seus agendamentos, acompanhe suas finanças, gerencie sua equipe e seus clientes em um só lugar. Com a Saloniza, seus clientes também podem agendar online pelo link exclusivo do seu estabelecimento.
+                Organize sua agenda, acompanhe suas finanças e gerencie sua equipe em um só lugar. Seus clientes podem agendar online enquanto você trabalha.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button size="lg" asChild>
-                  <Link href="/login?criar=1">Começar agora</Link>
+                  <Link href="/login?criar=1">Experimentar grátis por 7 dias</Link>
                 </Button>
                 <Button size="lg" variant="outline" asChild>
                   <a href="#planos">Conhecer os planos</a>
                 </Button>
               </div>
-              <p className="mt-4 text-sm text-muted-foreground">Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento. Depois, planos a partir de {formatBRL(69.9)}/mês.</p>
             </div>
             <PlatformDemo variant="hero" />
           </div>
@@ -182,7 +181,7 @@ export function LandingPage() {
         <section id="tempo" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
           <div className="max-w-2xl">
             <h2 className="text-3xl font-semibold">Seu tempo também vale dinheiro.</h2>
-            <p className="mt-3 text-lg text-muted-foreground">Descubra quanto vale o tempo que você dedica à administração do seu negócio.</p>
+            <p className="mt-3 text-lg text-muted-foreground">Simule o valor potencial desse tempo. A estimativa não garante economia nem faturamento adicional.</p>
           </div>
           <TimeValueCalculator />
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

@@ -18,7 +18,7 @@ export function PwaRegister() {
     setDeferredInstall(null)
     if (!("serviceWorker" in navigator)) return
     const target = registration()
-    navigator.serviceWorker.register(target.script, { scope: target.scope }).catch(() => undefined)
+    navigator.serviceWorker.register(target.script, { scope: target.scope, updateViaCache: "none" }).catch(() => undefined)
 
     function onPrompt(event: Event) {
       event.preventDefault()

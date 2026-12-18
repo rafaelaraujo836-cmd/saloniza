@@ -377,3 +377,31 @@ html.light {
     background: color-mix(in srgb, #ffffff 40%, transparent);
   }
 }
+/* Interações compartilhadas pelos três aplicativos. */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  h1,h2,h3 { text-wrap: balance; letter-spacing: -.025em; }
+  p { text-wrap: pretty; }
+  button,a,input,select,textarea { touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  th { text-align: start; }
+  td,output { font-variant-numeric: tabular-nums; }
+  ::selection { background: color-mix(in srgb,var(--primary) 22%,transparent); }
+}
+[data-slot="button"]:not(:disabled):active { transform: scale(.985); }
+[data-slot="card"],[data-slot="dialog-content"] { box-shadow: 0 2px 8px rgb(0 0 0 / .04); }
+[data-slot="table-head"] { font-size: .8125rem; font-weight: 600; }
+[data-slot="table-cell"] { padding-block: .75rem; }
+@media (max-width: 48rem) {
+  input:not([type=checkbox]):not([type=radio]),select,textarea { font-size: 16px; }
+  [data-slot="button"]:not([data-size="icon"]) { min-height: 42px; }
+  [data-slot="dialog-content"] { max-height: 90dvh; overflow-y: auto; }
+  main { padding-bottom: max(1rem,env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="tabs-content"][data-state="active"],main > header { animation: salon-enter .16s ease-out; }
+  @keyframes salon-enter { from { opacity: .4; transform: translateY(3px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
