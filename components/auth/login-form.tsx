@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { checkoutDestination } from "@/lib/checkout-intent"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -12,6 +13,10 @@ import { PrivacyLink } from "@/components/legal/privacy-link"
 import { createClient } from "@/lib/supabase/client"
 import { InstallSalonizaButton } from "@/components/pwa/install-saloniza"
 import { getSupabaseEnv } from "@/lib/supabase/env"
+
+function destination() {
+  return checkoutDestination(new URLSearchParams(location.search).get("plano"))
+}
 
 const SAVED_LOGINS_KEY = "salon-saved-logins"
 
@@ -128,7 +133,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination())}` },
         })
         if (error) throw error
         if (!data.session) {
@@ -167,7 +172,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         setMode("mfa")
         return
       }
-      router.replace("/app")
+      router.replace(destination())
       router.refresh()
     } catch (error) {
       const message = error instanceof Error ? error.message : ""
@@ -188,7 +193,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         code: mfaCode.replace(/\s/g, ""),
       })
       if (verified.error) throw verified.error
-      router.replace("/app")
+      router.replace(destination())
       router.refresh()
     } catch {
       toast.error("Código inválido.")
@@ -207,7 +212,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
       const supabase = createClient()
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination())}` },
       })
       if (error) throw error
     } catch (error) {

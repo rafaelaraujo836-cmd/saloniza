@@ -16,7 +16,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { SUBSCRIPTION_PLANS, type SubscriptionPlan, type SubscriptionPlanId } from "@/lib/subscription-plans"
+import { formatBRL } from "@/lib/format"
+import { type SubscriptionPlan, type SubscriptionPlanId } from "@/lib/subscription-plans"
 
 export function SubscriptionSection() {
   const { search, salon, startSubscriptionCheckout, confirmSubscriptionPayment, cancelSubscription, catalog } = useSalon()
@@ -28,14 +29,13 @@ export function SubscriptionSection() {
   const looked = useRef(false)
   const query = search.trim().toLowerCase()
   const source = useMemo<SubscriptionPlan[]>(() => {
-    if (!catalog.length) return SUBSCRIPTION_PLANS
     return catalog.map((plan) => ({
       id: plan.id,
       name: plan.name,
       tagline: plan.tagline,
       price: plan.price,
       highlighted: plan.highlighted,
-      features: plan.features.map((feature) => feature.label),
+      features: plan.features.map((feature) => feature.label).concat(plan.portal ? ["Portal dos profissionais"] : []),
     }))
   }, [catalog])
   const plans = useMemo(() => {
@@ -50,6 +50,8 @@ export function SubscriptionSection() {
 
   useEffect(() => {
     if (looked.current) return
+    const choice = new URLSearchParams(location.search).get("plano")
+    if (choice === "business" || choice === "professional" || choice === "starter") setSelected(choice)
     looked.current = true
     void confirmSubscriptionPayment()
       .then((changed) => {
@@ -60,6 +62,9 @@ export function SubscriptionSection() {
 
   async function continueCheckout() {
     const plan = source.find((item) => item.id === selected)
+    if (!plan) return void toast.error("Selecione uma oferta disponível.")
+    if (salon.demo) return void toast.success("Pagamento simulado. Nenhuma cobrança foi criada.")
+    if (!window.confirm("Confirmar assinatura " + plan.name + " por " + formatBRL(plan.price) + " por mês?")) return
     setPending(true)
     try {
       const result = await startSubscriptionCheckout(selected)
@@ -72,9 +77,10 @@ export function SubscriptionSection() {
         return
       }
       if (result.url) {
-        window.open(result.url, "_blank", "noopener,noreferrer")
-        toast.success("A fatura abriu em outra aba. Depois de pagar, volte e confirme.")
+        window.location.assign(result.url)
+        return
       }
+      toast.message("Fatura pendente. Aguarde e tente novamente.")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível abrir o pagamento.")
     } finally {
@@ -121,11 +127,11 @@ export function SubscriptionSection() {
         </p>
       </header>
 
-      <ReferralCard />
+      {salon.demo ? <p role="status">Demonstração · Pagamentos e mensagens simulados.</p> : <ReferralCard />}
 
       {plans.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-8 text-sm text-muted-foreground">
-          Nenhum plano para “{search.trim()}”.
+          {search ? "Nenhum plano para esta busca." : "Ofertas indisponíveis. Atualize a página para tentar novamente."}
         </div>
       ) : (
         <div className="flex flex-wrap items-stretch justify-center gap-6 lg:gap-8">
@@ -134,13 +140,17 @@ export function SubscriptionSection() {
               key={plan.id}
               plan={plan}
               selected={selected === plan.id}
-              onSelect={setSelected}
+              onSelect={id => {
+                setSelected(id)
+                document.getElementById("resumo-plano")?.scrollIntoView({ block: "center" })
+              }}
             />
           ))}
         </div>
       )}
 
-      <div className="mx-auto max-w-md w-full space-y-3">
+      <div id="resumo-plano" className="mx-auto max-w-md w-full space-y-3">
+        {source.filter(p=>p.id===selected).map(p=><p key={p.id} className="text-center font-medium">{p.name} · {formatBRL(p.price)} por mês</p>)}
         <div className="bg-card border border-border rounded-xl px-5 py-3 text-center text-sm text-muted-foreground">
           Plano ativo:{" "}
           <span className="font-semibold text-foreground">
@@ -148,7 +158,7 @@ export function SubscriptionSection() {
           </span>
         </div>
         <Button type="button" size="lg" className="w-full" onClick={continueCheckout} disabled={pending || confirming || cancelling}>
-          {pending ? "Abrindo fatura..." : "Pagar este plano"}
+          {pending ? "Abrindo fatura..." : salon.demo ? "Simular pagamento" : "Confirmar e ir ao pagamento"}
         </Button>
         <Button type="button" size="lg" variant="outline" className="w-full" onClick={confirmPayment} disabled={pending || confirming || cancelling}>
           {confirming ? "Conferindo..." : "Confirmar pagamento"}

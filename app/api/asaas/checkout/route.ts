@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServer()
   if (!supabase) return NextResponse.json({ error: "Supabase não configurado." }, { status: 500 })
 
-  let body: { plan?: string }
+  let body: { plan?: string; price?: number }
   try {
     body = await request.json()
   } catch {
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await createSubscriptionCheckout(supabase, body.plan || "")
+    const result = await createSubscriptionCheckout(supabase, body.plan || "", body.price)
     return NextResponse.json(result)
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não foi possível abrir o pagamento."

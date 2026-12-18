@@ -58,7 +58,8 @@ export async function GET(request: NextRequest) {
     && !destination.startsWith("/redefinir-senha")
     && !destination.startsWith("/admin/redefinir-senha")
   if (!needsFactor) return success
-  const pending = redirectTo(request, "/login?etapa=mfa")
+  const plan = new URL(destination, request.nextUrl.origin).searchParams.get("plano")
+  const pending = redirectTo(request, "/login?etapa=mfa" + (plan ? "&plano=" + encodeURIComponent(plan) : ""))
   success.cookies.getAll().forEach((cookie) => pending.cookies.set(cookie))
   return pending
 }

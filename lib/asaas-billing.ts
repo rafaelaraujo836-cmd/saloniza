@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { asaasConfig, asaasReadyMessage, asaasRequest, isPaidStatus, paymentRows, type AsaasPayment } from "@/lib/asaas"
 import { classifyBillingNotice, type BillingNoticeKind } from "@/lib/billing-guard"
 import { PREVIEW_PRODUCTION_DATABASE_MESSAGE, previewPointsAtProduction } from "@/lib/preview-database"
-import { SUBSCRIPTION_PLANS, type SubscriptionPlanId } from "@/lib/subscription-plans"
+import type { SubscriptionPlanId } from "@/lib/subscription-plans"
 
 type BillingSalon = {
   id: string
@@ -41,14 +41,14 @@ function planPrice(catalog: unknown, plan: SubscriptionPlanId) {
   const found = rows.find((item) => item && typeof item === "object" && (item as { id?: unknown }).id === plan) as { price?: unknown } | undefined
   const listed = Number(found?.price)
   if (Number.isFinite(listed) && listed > 0) return Math.round(listed * 100) / 100
-  return SUBSCRIPTION_PLANS.find((item) => item.id === plan)?.price || 0
+  throw new Error("Oferta indisponível. Atualize a página.")
 }
 
 function planName(catalog: unknown, plan: SubscriptionPlanId) {
   const rows = Array.isArray(catalog) ? catalog : []
   const found = rows.find((item) => item && typeof item === "object" && (item as { id?: unknown }).id === plan) as { name?: unknown } | undefined
   if (typeof found?.name === "string" && found.name.trim()) return found.name.trim()
-  return SUBSCRIPTION_PLANS.find((item) => item.id === plan)?.name || plan
+  throw new Error("Plano indisponível.")
 }
 
 async function loadVerifiedPayment(id: string) {
@@ -168,7 +168,7 @@ async function isDemo(client: SupabaseClient) {
   return Boolean(data)
 }
 
-export async function createSubscriptionCheckout(supabase: SupabaseClient, plan: string): Promise<CheckoutResult> {
+export async function createSubscriptionCheckout(supabase: SupabaseClient, plan: string, expectedPrice?: number): Promise<CheckoutResult> {
   if (await isDemo(supabase)) throw new Error("Demonstração sem cobrança ou assinatura real.")
   assertPaymentDatabase()
   const missing = asaasReadyMessage()
@@ -198,6 +198,7 @@ export async function createSubscriptionCheckout(supabase: SupabaseClient, plan:
   if (gateError) throw new Error(gateError.message)
   const catalog = gate && typeof gate === "object" && "catalog" in gate ? (gate as { catalog?: unknown }).catalog : []
   const price = planPrice(catalog, selected)
+  if (expectedPrice !== price) throw new Error("O preço mudou. Atualize a página e confirme novamente.")
   if (price <= 0) throw new Error("Esse plano está sem valor.")
 
   if (salon.asaas_pending_subscription_id && salon.asaas_pending_plan === selected) {
@@ -208,12 +209,13 @@ export async function createSubscriptionCheckout(supabase: SupabaseClient, plan:
         return { paid: true }
       }
       const invoice = await openInvoice(payments)
-      if (invoice?.invoiceUrl) return { url: invoice.invoiceUrl }
+      if (invoice?.invoiceUrl && Number(invoice.value) === price) return { url: invoice.invoiceUrl }
+      throw new Error("Confira a fatura pendente.")
     } catch {
       // Create a new charge when the previous one can no longer be opened.
     }
   } else if (salon.asaas_pending_subscription_id) {
-    await asaasRequest("DELETE", `/subscriptions/${salon.asaas_pending_subscription_id}`).catch(() => undefined)
+    throw new Error("Há uma assinatura pendente de outro plano. Cancele a anterior antes de continuar.")
   }
 
   const trialEnd = gate && typeof gate === "object" && "trial_ends_at" in gate ? (gate as { trial_ends_at?: unknown }).trial_ends_at : salon.trial_ends_at

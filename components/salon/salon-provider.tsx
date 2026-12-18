@@ -744,7 +744,7 @@ export function SalonProvider({ children }: { children: React.ReactNode }) {
         const response = await fetch("/api/asaas/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plan }),
+          body: JSON.stringify({ plan, price: catalog.find(p=>p.id===plan)?.price }),
         })
         const payload = await response.json().catch(() => ({})) as { error?: string; url?: string; already?: boolean; paid?: boolean }
         if (!response.ok) throw new Error(payload.error || "Não foi possível abrir o pagamento.")
