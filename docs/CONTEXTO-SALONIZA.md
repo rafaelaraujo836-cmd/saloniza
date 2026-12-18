@@ -1,5 +1,13 @@
 # Continuidade da Saloniza
 
+## Revisão visual e funcional no Preview
+
+Na branch seguranca-lancamento, f3feeb6 e 0c14bc8 integram o catálogo e os ajustes visuais. A revisão afa186e corrige o cartão de empresas no celular, separa o plano efetivo do contratado e orienta o primeiro checkout. A migração de textos 0700 foi aplicada somente no saloniza-testes.
+
+O ensaio no [Preview da branch](https://saloniza-git-seguranca-lancamento-araujo3.vercel.app) usou três perfis fictícios simultâneos em Chrome. Foram verificadas as larguras 375, 390, 430, 768 e 1440 px, a calculadora, a demonstração, o convite Pro e a ativação do modo demonstração pelo administrador. A alteração temporária de nome e preço do Starter foi conferida na oferta, comparação, autenticação e resumo de contratação, depois revertida. O administrador fictício validou TOTP, recuperação e rejeição do código reutilizado.
+
+Passaram 31 testes, TypeScript e build com ambiente isolado. O Asaas Sandbox abriu a fatura após o cadastro de documento fictício. O reCAPTCHA impediu o pagamento por cartão. Duas sincronizações não ativaram o plano. Faltam pagamento aprovado, entrega e repetição de webhook válido, estorno, contestação e indicação paga. A validação em navegador com larguras simuladas não cobre instalação em aparelhos físicos.
+
 ## Consolidação para revisão
 
 Base preservada em 4cceb56. A série de commits de 136d880 a 2ff0b59 inclui identidade dedicada de recuperação, demonstração, convites, atualização visual, catálogo, checkout, acertos, proteção de cópias e verificações. Ver [roteiro único de publicação](PUBLICACAO-SALONIZA.md). Nada foi publicado em produção.
