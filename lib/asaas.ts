@@ -22,13 +22,15 @@ export function asaasConfig() {
 
 export function asaasReadyMessage() {
   const { key, webhookToken } = asaasConfig()
-  if (!key) return "Falta a chave do Asaas no servidor. Cole ela em ASAAS_API_KEY, no arquivo .env.local, e reinicie o servidor."
-  if (!webhookToken) return "Falta o token do webhook no servidor."
+  if (!key || !webhookToken) return "Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada."
   return null
 }
 
 export async function asaasRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
   const { key, base } = asaasConfig()
+  if (base !== "https://api-sandbox.asaas.com/v3" && (process.env.VERCEL_ENV !== "production" || base !== "https://api.asaas.com/v3")) {
+    throw new Error("Destino de pagamento indisponível neste ambiente.")
+  }
   const response = await fetch(`${base}${path}`, {
     method,
     headers: {
@@ -41,8 +43,7 @@ export async function asaasRequest<T>(method: string, path: string, body?: unkno
   })
   const payload = (await response.json().catch(() => null)) as { errors?: { description?: string }[] } | null
   if (!response.ok) {
-    const description = payload?.errors?.map((item) => item.description).filter(Boolean).join(" ")
-    throw new Error(description || "O Asaas recusou essa cobrança.")
+    throw new Error("O Asaas recusou a solicitação. Confira os dados de cobrança e tente novamente.")
   }
   return payload as T
 }

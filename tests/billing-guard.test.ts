@@ -20,6 +20,7 @@ test("valor abaixo do plano não cobre a assinatura", () => {
   assert.equal(paymentCoversPlan(99.9, 99.9), true)
   assert.equal(paymentCoversPlan(69.9, 149.9), false)
   assert.equal(paymentCoversPlan(0, 69.9), false)
+  assert.equal(paymentCoversPlan(79.9, 69.9), false)
   assert.equal(paymentCoversPlan(Number.NaN, 69.9), false)
 })
 

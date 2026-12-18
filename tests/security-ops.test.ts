@@ -108,3 +108,8 @@ test("a retenção guarda diários recentes e solta o excedente", () => {
   assert.equal(plan.drop.includes(stamps[11]), true)
   assert.equal(plan.keep.length <= 7 + 4 + 3, true)
 })
+
+test("Não inclui material de autenticação na cópia nem na mensagem de erro", () => {
+  assert.deepEqual(omitSecrets({ password_hash: "x", token: "x", api_key: "x", name: "demo" }), { name: "demo" })
+  assert.equal(scrubText("senha=exemplo token=exemplo Bearer exemplo").includes("exemplo"), false)
+})

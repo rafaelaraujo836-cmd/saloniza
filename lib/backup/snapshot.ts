@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 
 export const SECRET_TABLES = [
   "salon_integration_secrets",
+  "platform_admins",
   "platform_admin_mfa",
   "platform_admin_mfa_challenges",
   "platform_admin_recovery_codes",
@@ -48,7 +49,7 @@ export function isSecretColumn(name: string) {
   const normalized = name.toLowerCase()
   if (normalized === "whatsapp_token_configured") return false
   return (
-    normalized === "whatsapp_access_token" ||
+    /(^|_)(password|password_hash|secret|token|api_key|code_hash|secret_ciphertext|pending_ciphertext)($|_)/.test(normalized) ||
     normalized.endsWith("_secret") ||
     normalized.endsWith("_password") ||
     normalized.includes("access_token") ||

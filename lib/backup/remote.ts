@@ -40,6 +40,9 @@ async function readOk(response: Response, label: string) {
 
 export async function exportSnapshot(options: Options): Promise<Snapshot> {
   assertIsolatedProject(options.url)
+  if (options.full && !isPrivileged(options.key)) {
+    throw new Error("Cópia integral requer acesso de serviço no laboratório. Uma chave pública pode devolver tabelas vazias.")
+  }
   const tables = options.tables.length > 0 ? options.tables : options.full ? await discoverTables(options) : []
   if (tables.length === 0) throw new Error("Informe BACKUP_TABLES ou BACKUP_SCOPE=full.")
   const buckets = options.buckets.length > 0 ? options.buckets : options.full ? await discoverBuckets(options) : []
@@ -228,4 +231,11 @@ function orderTables(names: string[]) {
     const right = bi === -1 ? 100 + unique.indexOf(b) : bi
     return left - right
   })
+}
+
+function isPrivileged(key: string) {
+  if (key.startsWith("sb_secret_")) return true
+  try {
+    return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")).role === "service_role"
+  } catch { return false }
 }

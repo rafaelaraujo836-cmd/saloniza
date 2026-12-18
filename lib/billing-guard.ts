@@ -9,7 +9,6 @@ export function classifyBillingNotice(event: string, status: string): BillingNot
   if (name === "SUBSCRIPTION_DELETED" || name === "SUBSCRIPTION_INACTIVATED") return "cancelled"
   if (name === "PAYMENT_REFUNDED" || name === "PAYMENT_RECEIVED_IN_CASH_UNDONE" || name === "PAYMENT_DELETED") return "reversed"
   if (name.includes("CHARGEBACK") || state === "REFUNDED" || state.includes("CHARGEBACK")) return "reversed"
-  if (name === "PAYMENT_DELETED") return "reversed"
   if (name === "PAYMENT_OVERDUE" || state === "OVERDUE") return "overdue"
   if (PAID_STATUS.has(state)) return "paid"
   return "ignore"
@@ -17,7 +16,7 @@ export function classifyBillingNotice(event: string, status: string): BillingNot
 
 export function paymentCoversPlan(amount: number, price: number) {
   if (!Number.isFinite(amount) || !Number.isFinite(price) || price <= 0) return false
-  return amount + 0.009 >= price
+  return Math.round(amount * 100) === Math.round(price * 100)
 }
 
 export function paymentIsFresh(paidOn: string | null, today: string) {

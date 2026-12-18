@@ -46,6 +46,8 @@ function writeSavedLogins(logins: SavedLogin[]) {
 export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
   const router = useRouter()
   const [mode, setMode] = useState<"login" | "signup" | "recover" | "mfa">(initialMode)
+  const [hasPlan, setHasPlan] = useState(false)
+  useEffect(() => { setHasPlan(destination() !== "/app") }, [])
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [mfaFactor, setMfaFactor] = useState("")
   const [mfaChallenge, setMfaChallenge] = useState("")
@@ -137,7 +139,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         })
         if (error) throw error
         if (!data.session) {
-          toast.success("Conta criada. Confirme o e-mail para entrar, ou desative a confirmação no Supabase.")
+          toast.success("Enviamos um link de confirmação. Abra seu e-mail para concluir o cadastro.")
           setMode("login")
           return
         }
@@ -258,7 +260,7 @@ export function LoginForm({ initialMode = "login" }: { initialMode?: "login" | "
         <h1 className="text-xl font-semibold text-foreground">
           {mode === "recover" ? "Recuperar senha" : mode === "mfa" ? "Segundo fator" : mode === "login" ? "Entrar" : "Criar conta"}
         </h1>
-        {mode === "signup" ? (
+        {hasPlan ? <p className="text-sm text-muted-foreground">Seu plano está selecionado. Após entrar, confira o valor mensal antes de confirmar o pagamento.</p> : mode === "signup" ? (
           <p className="text-sm text-muted-foreground">Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento.</p>
         ) : null}
         {fromReferral && mode === "signup" ? (

@@ -6,6 +6,8 @@ const LONG_HEX = /\b[a-f0-9]{32,}\b/gi
 
 export function scrubText(value: string) {
   return value
+    .replace(/(?:Bearer\s+|sb_secret_|aact_|sk_live_|sk_test_)[^\s,;]+/gi, "[redacted]")
+    .replace(/(password|senha|token|api_key|secret|authorization|convite)\s*[=:]\s*[^\s,;]+/gi, "[redacted]")
     .replace(JWT, "[redacted]")
     .replace(EMAIL, "[email]")
     .replace(PHONE, "[phone]")
