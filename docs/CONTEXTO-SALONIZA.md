@@ -1,5 +1,13 @@
 # Continuidade da Saloniza
 
+## Candidata visual e operacional
+
+Na branch seguranca-lancamento, a landing passou a mostrar o painel e o celular juntos, o carrossel das telas reais e a calculadora com valor animado. Entrar ficou visível no celular. robots.txt e sitemap.xml foram publicados, e as áreas privadas receberam noindex. O workflow de backup falha quando a configuração falta, em vez de parecer concluído. A rotina de produção permanece inerte em scripts/backup/production.ts.
+
+O laboratório confirmou catálogo Starter R$ 69,90, Profissional R$ 99,90 e Business R$ 149,90, teste de 7 dias, cobrança obrigatória desligada, RLS ativa nas tabelas públicas consultadas, uma conta administrativa e nenhum fator administrativo. A alteração temporária do Starter voltou ao catálogo original. Ensaios com rollback cobriram consolidação, não reinício do teste e comissão de R$ 30 sobre serviço de R$ 100. Produção segue somente leitura: require_subscription desligado e migrações a partir de 20261216 ainda ausentes, inclusive 20261218070000.
+
+Passaram TypeScript, 32 testes, build, varredura de segredos e auditoria sem vulnerabilidade alta. No laboratório local, o link Pro sozinho pediu login, Clara viu só a própria agenda e comissões, e o administrador fictício entrou depois da validação. A chave local do Asaas Sandbox respondeu 401, então o pagamento homologado continua pendente. Não houve instalação física em aparelho.
+
 ## Revisão visual e funcional no Preview
 
 Na branch seguranca-lancamento, f3feeb6 e 0c14bc8 integram o catálogo e os ajustes visuais. A revisão afa186e corrige o cartão de empresas no celular, separa o plano efetivo do contratado e orienta o primeiro checkout. A migração de textos 0700 foi aplicada somente no saloniza-testes.

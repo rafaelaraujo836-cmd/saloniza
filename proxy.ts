@@ -80,6 +80,7 @@ export async function proxy(request: NextRequest) {
   const isCookies = request.nextUrl.pathname === "/cookies"
   const isTerms = request.nextUrl.pathname === "/termos"
   const isHealth = request.nextUrl.pathname === "/api/health"
+  const isSeo = request.nextUrl.pathname === "/robots.txt" || request.nextUrl.pathname === "/sitemap.xml"
   const isAdminApi = request.nextUrl.pathname.startsWith("/api/admin")
   const isLegacyShowcase = request.nextUrl.pathname.startsWith("/v/")
   const isCampaign = request.nextUrl.pathname.startsWith("/r/") || request.nextUrl.pathname.startsWith("/f/")
@@ -90,7 +91,7 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/pwa/") ||
     request.nextUrl.pathname === "/manifest.webmanifest"
 
-  const isOpen = request.nextUrl.pathname === "/app" || isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi
+  const isOpen = request.nextUrl.pathname === "/app" || isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi || isSeo
   if (data?.claims || isStaffPortal) supabaseResponse.headers.set("cache-control", "private, no-store")
   if (!data?.claims && !isOpen) {
     const url = request.nextUrl.clone()

@@ -12,6 +12,8 @@ A cópia não inclui `auth.users`, o Vault nem as tabelas de segredo do WhatsApp
 
 A URL de produção é recusada. O padrão só aceita o projeto `saloniza-testes`.
 
+`scripts/backup/production.ts` prepara a rotina de produção e permanece inerte: sem `PRODUCTION_BACKUP_AUTHORIZED=1` ela encerra sem ler dados. Mesmo com essa marca, esta etapa não executa a cópia. Auth, Vault e segredos ficam fora do pacote e precisam de guarda separada. Uma execução do workflow sem Drive ou sem chave termina em falha com a frase “Backup não executado”, para não parecer uma cópia concluída.
+
 ## Limites após a consolidação
 
 A rotina recusa uma chave pública no modo integral. A exportação pelo REST não cobre o esquema private, inclusive as condições de contratos, o histórico de acertos e as marcações de demonstração. A conta administrativa, tokens e hashes de senha são excluídos. Uma restauração de produção exige cópia protegida adicional dessas estruturas e dos objetos do Storage. O teste local de pacote cifrado verifica um vínculo fictício e um arquivo e rejeita adulteração, sem escrever no banco ou no Drive.

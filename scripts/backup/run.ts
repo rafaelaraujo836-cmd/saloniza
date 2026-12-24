@@ -14,16 +14,16 @@ async function main() {
   const apiKey = process.env.BACKUP_SUPABASE_KEY || ""
   const onActions = process.env.GITHUB_ACTIONS === "true"
   if (destination === "google-drive" && !driveReady()) {
-    stop("Google Drive ainda não está autorizado. Nenhum dado foi lido nem enviado.", onActions)
+    stop("Backup não executado. Google Drive ainda não está autorizado. Nenhum dado foi lido nem enviado.", false)
   }
   if (destination !== "google-drive" && !process.env.BACKUP_DIR) {
     stop("Defina BACKUP_DIR fora do repositório.", false)
   }
   if (onActions && destination !== "google-drive") {
-    stop("No GitHub o backup só segue para o Google Drive. Nada foi copiado.", true)
+    stop("Backup não executado. No GitHub o backup só segue para o Google Drive. Nada foi copiado.", false)
   }
   if (!key || !url || !apiKey) {
-    stop("Defina BACKUP_KEY, BACKUP_SUPABASE_URL e BACKUP_SUPABASE_KEY do projeto isolado.", onActions)
+    stop("Backup não executado. Defina BACKUP_KEY, BACKUP_SUPABASE_URL e BACKUP_SUPABASE_KEY do projeto isolado.", false)
   }
   const tables = listEnv("BACKUP_TABLES")
   const buckets = listEnv("BACKUP_BUCKETS")

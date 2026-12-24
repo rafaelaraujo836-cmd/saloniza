@@ -15,7 +15,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Copiar só quando o destino externo estiver autorizado
+      - name: Copiar só quando o destino externo estiver autorizado; ausência de configuração falha e não conta como backup
         env:
           BACKUP_DESTINATION: google-drive
           BACKUP_SCOPE: full
