@@ -42,11 +42,13 @@ Nenhum dado real foi enviado para fora.
 
 ## Destino externo
 
-O destino previsto é uma pasta vazia no Google Drive, com os 15 GB gratuitos da conta Google. O arquivo que sairia da máquina já estaria cifrado. O envio só acontece com `BACKUP_DESTINATION=google-drive` e as quatro variáveis `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN` e `GOOGLE_DRIVE_FOLDER_ID`.
+O destino do laboratório é a pasta exclusiva `Saloniza — Backups exclusivos de testes`. Em 24/12/2026 ela continha somente o pacote fictício `saloniza-qa-*`, com `.bin`, `.sha256` e `.meta.json`. A conta Google estava com 99,84 GB de 100 GB usados. Sem espaço livre, o envio automático falha.
 
-Essa autorização ainda não foi feita. Nada foi enviado ao Drive, nem dado fictício.
+O arquivo que sai da máquina já está cifrado. O envio só acontece com `BACKUP_DESTINATION=google-drive` e as quatro variáveis `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN` e `GOOGLE_DRIVE_FOLDER_ID`.
 
-O GitHub não guarda o arquivo. O workflow diário do laboratório usa o mesmo script, mas só lê o banco quando a chave, a credencial do projeto isolado e o Drive estão autorizados. O agendamento do GitHub passa a valer quando o workflow estiver na branch padrão.
+O cliente OAuth de desktop do laboratório foi criado. Faltam o JSON local, o consentimento do proprietário e o refresh token. O cliente web usado pelo login da produção não serve para essa autorização. O script `scripts/backup/authorize-lab-drive.mjs` reutiliza a pasta exclusiva e recusa criar outra pasta quando o escopo `drive.file` não enxerga a pasta antiga.
+
+O GitHub não guarda o arquivo. O workflow diário do laboratório usa o mesmo script, mas só lê o banco quando a chave privilegiada do projeto isolado e o Drive estão autorizados. O ambiente `backup-laboratorio` já tem `BACKUP_KEY`, `BACKUP_ALLOWED_REF`, `BACKUP_SUPABASE_URL` e `GOOGLE_DRIVE_FOLDER_ID`. Ainda faltam `BACKUP_SUPABASE_KEY` de serviço do laboratório e as três credenciais OAuth do Drive. O agendamento do GitHub passa a valer quando o workflow estiver na branch padrão. Até lá, a homologação usa disparo manual na branch `seguranca-lancamento`.
 
 ## Como restaurar
 

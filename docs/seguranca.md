@@ -20,3 +20,5 @@ Isolamento por salão, limite de tentativas de login, sessão administrativa por
 ## Contas de infraestrutura
 
 A verificação do segundo fator de GitHub, Vercel, Supabase Dashboard, Hostinger, Google, Asaas e Meta depende do acesso à conta. Não confundir isso com o segundo fator dos salões nem com o do administrador da aplicação.
+
+Em 24/12/2026 a conta Google usada no Drive estava com verificação em duas etapas ativa. O GitHub da mesma operação ainda mostrava a verificação em duas etapas desligada e sem senha local, com login pelo Google. Os painéis de Vercel, Supabase, Asaas, Hostinger e Meta pediram autenticação nesta sessão e não foram alterados. Nenhum código de recuperação foi registrado.

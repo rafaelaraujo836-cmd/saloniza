@@ -5,8 +5,13 @@ on:
   schedule:
     - cron: "30 6 * * *"
 
+permissions:
+  contents: read
+
 jobs:
   backup:
+    if: github.ref == 'refs/heads/seguranca-lancamento'
+    environment: backup-laboratorio
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

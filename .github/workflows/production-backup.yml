@@ -1,16 +1,31 @@
 name: Backup de produção
 
 on:
+  schedule:
+    - cron: "17 5 * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: validate, simulate ou rehearse. execute e restore exigem autorização específica.
+        description: Execução manual. Cópia e restauração exigem autorizações separadas.
+        type: choice
+        options:
+          - validate
+          - simulate
+          - execute
+          - restore
         required: true
         default: validate
 
+permissions:
+  contents: read
+
+concurrency:
+  group: saloniza-production-backup
+  cancel-in-progress: false
+
 jobs:
   disabled:
-    if: vars.PRODUCTION_BACKUP_ENABLED != 'true'
+    if: github.event_name == 'workflow_dispatch' && vars.PRODUCTION_BACKUP_ENABLED != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Manter desativado até autorização específica
@@ -19,7 +34,12 @@ jobs:
           exit 1
 
   production-backup:
-    if: vars.PRODUCTION_BACKUP_ENABLED == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.PRODUCTION_BACKUP_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'schedule' && vars.PRODUCTION_BACKUP_DAILY_ENABLED == 'true'))
+    environment: production-backup
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -30,23 +50,23 @@ jobs:
       - run: npm ci
       - name: Rotina de produção separada do laboratório
         env:
-          PRODUCTION_BACKUP_MODE: ${{ inputs.mode }}
+          PRODUCTION_BACKUP_MODE: ${{ github.event_name == 'schedule' && 'execute' || inputs.mode }}
           PRODUCTION_BACKUP_AUTHORIZED: ${{ secrets.PRODUCTION_BACKUP_AUTHORIZED }}
           PRODUCTION_BACKUP_EXECUTE: ${{ secrets.PRODUCTION_BACKUP_EXECUTE }}
-          PRODUCTION_RESTORE_AUTHORIZED: ${{ secrets.PRODUCTION_RESTORE_AUTHORIZED }}
-          PRODUCTION_RESTORE_EXECUTE: ${{ secrets.PRODUCTION_RESTORE_EXECUTE }}
+          PRODUCTION_RESTORE_AUTHORIZED: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'restore' && secrets.PRODUCTION_RESTORE_AUTHORIZED || '' }}
+          PRODUCTION_RESTORE_EXECUTE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'restore' && secrets.PRODUCTION_RESTORE_EXECUTE || '' }}
           PRODUCTION_BACKUP_URL: ${{ secrets.PRODUCTION_BACKUP_URL }}
           PRODUCTION_BACKUP_KEY: ${{ secrets.PRODUCTION_BACKUP_KEY }}
           PRODUCTION_BACKUP_FILE: ${{ secrets.PRODUCTION_BACKUP_FILE }}
           PRODUCTION_DRIVE_FILE_ID: ${{ secrets.PRODUCTION_DRIVE_FILE_ID }}
           PRODUCTION_DRIVE_FILE_NAME: ${{ secrets.PRODUCTION_DRIVE_FILE_NAME }}
-          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          BACKUP_KEY: ${{ secrets.PRODUCTION_BACKUP_CIPHER_KEY }}
           BACKUP_DESTINATION: google-drive
-          BACKUP_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
-          BACKUP_SUPABASE_KEY: ${{ secrets.BACKUP_SUPABASE_KEY }}
+          BACKUP_DIR: ${{ runner.temp }}/saloniza-production
+          BACKUP_SUPABASE_URL: ${{ inputs.mode == 'simulate' && 'https://pmxinsxnkjampxotsiek.supabase.co' || '' }}
           BACKUP_ALERT_URL: ${{ secrets.BACKUP_ALERT_URL }}
-          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
-          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
-          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
-          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.PRODUCTION_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.PRODUCTION_DRIVE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.PRODUCTION_DRIVE_REFRESH_TOKEN }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.PRODUCTION_DRIVE_FOLDER_ID }}
         run: npx tsx scripts/backup/production.ts
