@@ -1,11 +1,11 @@
 # Checklist de lançamento
 
-Base conferida em 24/12/2026. A candidata parte de `2704953` na branch `seguranca-lancamento`. A produção permanece em `8fa10a3`. Este checklist complementa [o procedimento de publicação](PUBLICACAO-SALONIZA.md). Nenhum valor de credencial entra neste arquivo.
+Base conferida em 24/12/2026. A candidata está na branch `seguranca-lancamento`. A produção permanece em `8fa10a3`. Este checklist complementa [o procedimento de publicação](PUBLICACAO-SALONIZA.md) e o [manual do proprietário](MANUAL-DO-PROPRIETARIO.md). Nenhum valor de credencial entra neste arquivo.
 
 ## Antes de autorizar a janela
 
 - [ ] Ativar pessoalmente a proteção em duas etapas no GitHub. A conta Google já está com verificação em duas etapas. Conferir recuperação no Google, inclusive o e-mail de recuperação ainda não verificado. A Vercel informou TOTP em sessão anterior; nesta execução o painel pediu login. Supabase, Asaas, Hostinger e Meta também pediram login.
-- [ ] Autorizar o OAuth do Drive para a pasta exclusiva do laboratório. O ambiente GitHub `backup-laboratorio` aceita somente a branch `seguranca-lancamento`. Já contém `BACKUP_KEY`, `BACKUP_ALLOWED_REF`, `BACKUP_SUPABASE_URL` e `GOOGLE_DRIVE_FOLDER_ID`. Faltam `BACKUP_SUPABASE_KEY` privilegiada de testes, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` e `GOOGLE_DRIVE_REFRESH_TOKEN`. Manter cópia protegida e recuperável da chave de cifragem fora do Actions. Liberar espaço na conta Google antes do envio automático.
+- [ ] Guardar a chave de serviço do laboratório fora do chat e preencher `BACKUP_SUPABASE_KEY` no ambiente `backup-laboratorio`. O Drive deixou de ser obrigatório enquanto a conta Google estiver quase cheia. Se o Drive voltar a ser o destino, autorizar o OAuth da pasta exclusiva e liberar espaço. Já estão no ambiente `BACKUP_KEY`, `BACKUP_ALLOWED_REF`, `BACKUP_SUPABASE_URL` e `GOOGLE_DRIVE_FOLDER_ID`. Faltam, para o Drive, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` e `GOOGLE_DRIVE_REFRESH_TOKEN`.
 - [ ] Executar a exportação com dados exclusivamente fictícios, incluindo objetos dos buckets. Baixar os três arquivos, conferir hash, manifesto, contagens, relações, permissões e bytes restaurados em destino vazio. O ensaio local recuperou quatro linhas e um arquivo sintético. Falta o teste integral no PostgreSQL e Storage do laboratório, que exige chave de serviço. Verificar retenção de 7 diários, 4 semanais e 3 mensais e entrega real dos alertas.
 - [ ] Preparar um destino de recuperação independente. O código de ensaio atual fixa a referência do laboratório. Não enviar cópias reais para ele. Antes de gravar em produção, obter autorização e cópia integral restaurável de PostgreSQL, incluindo papéis, extensões, esquemas privados, funções, políticas, sequências, gatilhos e permissões. Guardar separadamente Auth e identidades, Vault, chaves, configurações e arquivos. Testar a restauração antes da janela.
 - [ ] Verificar OAuth Google no laboratório, URLs de retorno, SMTP, confirmação e recuperação por e-mail. Revalidar simultaneamente os três perfis e os convites no SHA escolhido. A confirmação automática está desligada no laboratório e ligada em produção.
@@ -15,7 +15,7 @@ Base conferida em 24/12/2026. A candidata parte de `2704953` na branch `seguranc
 
 - Banco: última migração `20261212230358` (`portal_modules`). Faltam as migrações de `20261216*` a `20261218*`.
 - Auth e cobrança: 2 salões, `require_subscription=false`, sem `owner_trial_anchors`, sem `health_ok`, sem `ops_incidents`.
-- Storage: `email-brand` e `salon-media` públicos. Não existe `salon-private`. Há 20 objetos em `salon-media`, dos quais 6 nomes sugerem arquivo interno.
+- Storage: `email-brand` e `salon-media` públicos. Não existe `salon-private`. Há 20 objetos em `salon-media`: 2 em `clients`, 4 em `before-after`, 1 capa, 1 profissional, 2 do salão e 10 de serviço. Duas fichas de cliente e um caso de antes/depois, este sem marca de vitrine, apontam para URL pública. Não mover nem apagar sem autorização específica.
 - Aplicação publicada: `/` responde 200. `/api/health` redireciona para `/login`.
 - RLS público: nenhuma tabela pública com RLS desligada. O esquema `private` tem `auth_throttle` sem RLS.
 

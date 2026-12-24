@@ -4,42 +4,39 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 
 ## Estado recuperado
 
-- Branch local e remota: `seguranca-lancamento`. No início desta execução o SHA era `2704953`. O commit operacional desta etapa é `1c85df0`.
+- Branch local e remota no início desta etapa: `seguranca-lancamento` em `7948c25`.
 - `origin/main` permanece em `8fa10a3`.
-- Trabalho do Codex preservado: workflows de backup, `docs/PRONTIDAO-OPERACIONAL.md` e `scripts/backup/authorize-lab-drive.mjs`.
 - Laboratório: `saloniza-testes` / `pmxinsxnkjampxotsiek`. Produção: `lwtmajevcszsnhirowkx`, somente leitura.
 
 ## Progresso
 
 | Etapa | Estado | Nota |
 | --- | --- | --- |
-| Recuperação do repositório | concluída | Branch, histórico e alterações locais conferidos. Nada foi descartado. |
-| Drive e backups de laboratório | parcial | Pasta exclusiva conferida. Cliente OAuth de desktop criado. Faltam JSON local, consentimento, chave privilegiada e homologação integral. |
-| Asaas Sandbox | parcial | API Sandbox, webhook, autenticação e idempotência conferidos. Estorno, CAPTCHA e painel dependem do proprietário. |
-| Segurança das contas | parcial | Google 2FA ativo. GitHub 2FA inativo. Demais painéis pediram login nesta sessão. |
-| Monitoramento | parcial | Saúde local e Preview comprovados. Workflows ainda fora da `main`. |
-| Inspeção de produção | concluída em leitura | Migrações de lançamento ausentes, bucket privado ausente, cobrança obrigatória desligada. |
-| Commit e push | concluído | `1c85df0` enviado para `seguranca-lancamento`. `main` permanece em `8fa10a3`. |
+| Recuperação do repositório | concluída | Branch, histórico e alterações locais conferidos. |
+| Segurança e isolamento | parcial | RLS pública ativa. Funções de dono recusam chave anônima. Isolamento autenticado entre dois titulares não foi refeito sem senha de laboratório no ambiente. |
+| Fotos internas | P0 aberto | Produção ainda serve fotos de cliente e de antes/depois no bucket público. Nada foi movido nem apagado. |
+| Asaas Sandbox | parcial | Webhook do Preview recusa token ausente ou inválido. Pagamento inexistente passa a ser ignorado no código da candidata. Estorno não foi aprovado. |
+| Funcional e landing | concluída no Preview | Landing, login já autenticado do laboratório, agenda, clientes, financeiro, galeria, assinatura, termos, privacidade e link público conferidos. |
+| LGPD | parcial | Páginas existem. Razão social, CNPJ, endereço e encarregado continuam pendentes. |
+| Backup | parcial | Restauração local do pacote QA ok. Cópia integral do laboratório ainda exige chave de serviço. Drive segue quase cheio e deixou de ser obrigatório. |
+| Produção | somente leitura | Última migração `20261212230358`. Sem `salon-private`. `/api/health` ainda redireciona para `/login`. |
 
 ## Evidências desta execução
 
-- Ambiente GitHub `backup-laboratorio` aceita somente `seguranca-lancamento`. Segredos presentes: `BACKUP_ALLOWED_REF`, `BACKUP_KEY`, `BACKUP_SUPABASE_URL`, `GOOGLE_DRIVE_FOLDER_ID`. Ausentes: `BACKUP_SUPABASE_KEY`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`.
-- Pasta Drive `Saloniza — Backups exclusivos de testes` contém só o trio fictício `saloniza-qa-*`. Armazenamento da conta: 99,84 GB de 100 GB.
-- Cliente OAuth de desktop `Saloniza backup laboratorio` existe no projeto Google Cloud acessível. O JSON não ficou gravado nesta máquina. O cliente web de produção não foi usado.
-- `.env.isolated` aponta ao laboratório; `BACKUP_SUPABASE_KEY` local é chave anônima. A cópia integral recusou essa chave.
-- Restauração local do pacote QA: 4 tabelas, 4 linhas, 1 arquivo, vínculo ok. Sem escrita no banco.
-- Asaas em `api-sandbox.asaas.com`. Webhook do Preview ativo e sequencial. Sem token: 401. A API do Asaas não devolve o token do webhook.
-- Pagamentos Sandbox: 5 recebidos, 3 pendentes, 1 vencido, 0 estornos. A assinatura ativa restante aponta para um salão que existe só em produção.
-- Preview `/api/health` respondeu 200. Produção `/api/health` redireciona para `/login`. Produção ainda não tem `health_ok`.
-- Laboratório: 3 salões, 53 tabelas públicas com RLS, 112 funções, 68 gatilhos, buckets `backup-lab`, `salon-media` e `salon-private`. Teste de 7 dias no plano business. `require_subscription=false`.
-- Produção: 2 salões, última migração `20261212230358`, 41 tabelas, 63 funções, 7 gatilhos, buckets públicos `email-brand` e `salon-media`, 20 objetos públicos, 6 nomes sugerem arquivo de cliente ou antes/depois. Sem `owner_trial_anchors`. `require_subscription=false`.
-- GitHub `main` sem proteção. Repositório público. Workflows de backup e disponibilidade não estão na `main`.
-- Testes locais: 41/41. Varredura de segredos limpa. Preview smoke ok. Validação da rotina de produção: parcial e sem leitura de banco.
-- Sondas locais de saúde: disponível, indisponível e disponível de novo.
+- Laboratório ativo. 3 salões, 3 titulares, 5 clientes. Todas as tabelas públicas com RLS. Políticas de clientes, salões, agenda, pagamentos e antes/depois restringem `owner_id = auth.uid()`.
+- Isolamento anônimo: REST de clientes, salões, pagamentos e agenda respondeu 401. Lista do `salon-private` veio vazia. URL pública do arquivo privado respondeu 400. `export_my_salon`, `anonymize_my_clients` e `save_whatsapp_credentials` recusaram a chave anônima.
+- Produção: 2 salões, `require_subscription=false`, buckets públicos `email-brand` e `salon-media`. Em `salon-media`: 2 objetos em `clients`, 4 em `before-after`, 1 capa, 1 profissional, 2 do salão, 10 de serviço. 2 clientes e 1 caso de antes/depois apontam para URL pública. O caso de antes/depois não está marcado para vitrine.
+- Preview `/` 200, `/api/health` ok, webhook sem token 401, token inválido 401, token válido com corpo vazio 200. Produção `/api/health` continua 307 para `/login`.
+- Asaas Sandbox: 5 recebidos, 3 pendentes, 1 vencido, 0 estorno. Uma assinatura ativa restante aponta para salão que existe só em produção.
+- Preview autenticado no laboratório, salão fictício Aurora Estúdio. Financeiro pediu confirmação antes de excluir e o cancelamento manteve o lançamento. Link `/agendar/aurora-demo` abriu. Landing manteve 7 dias e os três preços.
+- Testes locais: 43/43. TypeScript limpo. Lint: 0 erros, 91 avisos. Auditoria de dependências de produção: 0 vulnerabilidades. Varredura de segredos limpa. Restauração local: `restauracao ok tabelas=4 linhas=4 arquivos=1 vinculo=ok`.
+- Computador: Node 24.14.0, npm 11.9.0, Git 2.56.0, GitHub CLI 2.106.1. Cerca de 49 GB livres em C:, 772 GB em D:, 646 GB em E:. Repositório cerca de 1,6 GB.
 
 ## O que não foi feito
 
-- Nenhum dado real foi enviado ao Drive.
+- Nenhum arquivo de produção foi movido ou apagado.
 - Nenhuma migração foi aplicada em produção.
 - `main`, DNS, domínio oficial, cobrança real e credenciais pessoais não foram alterados.
 - Nenhum estorno foi aprovado.
+- GitHub 2FA, proteção da `main` e visibilidade do repositório não foram alterados.
+- A chave de serviço do laboratório não foi pedida nesta conversa.

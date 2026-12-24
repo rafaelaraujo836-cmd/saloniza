@@ -1,0 +1,74 @@
+# Manual do proprietário
+
+Este texto é o roteiro operacional da Saloniza. Não contém senha, token, chave nem dado de cliente. A candidata está na branch `seguranca-lancamento`. A produção publicada continua na `main`.
+
+## O que está no ar
+
+- Site publicado: a versão da `main`.
+- Candidata: [Preview da branch](https://saloniza-git-seguranca-lancamento-araujo3.vercel.app).
+- Laboratório: projeto Supabase `saloniza-testes`.
+- Produção: projeto Supabase de produção, somente leitura nesta etapa.
+- Pagamentos de ensaio: Asaas Sandbox. Cobrança real e estorno real não foram ligados.
+
+Preços vigentes: Starter R$ 69,90, Profissional R$ 99,90, Business R$ 149,90. Teste de 7 dias. Recriar o estabelecimento não reinicia o teste. A cobrança obrigatória permanece desligada.
+
+## Computador usado nesta operação
+
+- Windows, Node 24.14.0, npm 11.9.0, Git 2.56.0, GitHub CLI 2.106.1.
+- Disco C: cerca de 49 GB livres. Disco D: cerca de 772 GB livres. Disco E: cerca de 646 GB livres.
+- Repositório: cerca de 1,6 GB, dos quais cerca de 543 MB são `node_modules`.
+- Não estão no PATH: Vercel CLI, Supabase CLI, `psql` e `gcloud`.
+- Arquivos locais de ambiente existem e não entram no Git. Não copie esses arquivos para conversa, e-mail ou repositório.
+
+## Contas que só você altera
+
+1. Ative a verificação em duas etapas no GitHub. A conta Google já está com duas etapas.
+2. Confira recuperação do Google, inclusive o e-mail de recuperação.
+3. Entre de novo em Vercel, Supabase, Asaas, Hostinger e Meta quando for a janela de publicação. Esta etapa não alterou esses painéis.
+4. Preencha razão social, CNPJ, endereço, nome e e-mail do encarregado. Sem isso, a política pública continua marcada como pendente de revisão jurídica.
+5. Não aprove estorno no Sandbox sem olhar o painel. Não use a assinatura Sandbox que ainda aponta para um salão de produção.
+
+## Fotos internas em produção
+
+Há um risco aberto. No armazenamento público de produção existem fotos de cliente e de antes/depois. Duas fichas de cliente e um caso de antes/depois ainda apontam para esse endereço público. O caso de antes/depois não está marcado para vitrine.
+
+Não apague nem mova esses arquivos sem autorização específica. A contenção pedida é:
+
+1. Fazer cópia restaurável de produção.
+2. Criar o bucket privado `salon-private`.
+3. Copiar as fotos internas, conferir o arquivo e só então restringir a leitura pública.
+4. Manter a vitrine autorizada em `salon-media`.
+
+O laboratório já tem `salon-private`. Lá, a chave anônima não lista o bucket privado e a URL pública desse arquivo não abre.
+
+## Backup sem depender do Drive
+
+O Drive da conta Google está quase cheio. Drive não é obrigatório para o primeiro ensaio.
+
+1. Guarde a chave de serviço do laboratório fora desta conversa, no ambiente GitHub `backup-laboratorio` e numa cópia protegida sua.
+2. Guarde `BACKUP_KEY` fora do GitHub.
+3. Rode a cópia local cifrada. O pacote QA já restaurou 4 tabelas, 4 linhas e 1 arquivo, com o vínculo entre salão, cliente, horário e pagamento.
+4. A exportação pela API não substitui a cópia completa do PostgreSQL. Auth, Vault e estrutura privada ficam de fora.
+5. Não envie dado real ao laboratório nem ao Drive sem autorização.
+
+## Pagamentos
+
+O webhook do Preview recusa chamada sem token e aceita o token configurado. Pagamento inexistente no Asaas deixa de derrubar o webhook. A chave de serviço deve ficar só no servidor. Sem ela, o webhook ainda usa a chave anônima, porque a função do banco exige o token.
+
+Não reutilize no lançamento a assinatura Sandbox restante. Homologue no Sandbox: pendente, recebido, vencido, duplicado, valor divergente e cancelamento. Estorno e contestação ficam para quando o painel pedir autorização humana.
+
+## Publicação
+
+Não publique, não altere DNS, não aplique migração em produção e não ligue cobrança obrigatória sem autorização comercial separada. O procedimento está em [PUBLICACAO-SALONIZA.md](PUBLICACAO-SALONIZA.md) e o checklist em [PRONTIDAO-OPERACIONAL.md](PRONTIDAO-OPERACIONAL.md).
+
+Antes da janela:
+
+1. Conter as fotos internas.
+2. Ter backup restaurável de produção.
+3. Aplicar só as migrações ausentes, na ordem já listada.
+4. Configurar variáveis próprias de produção, sem reutilizar as do Preview.
+5. Publicar o SHA aprovado e conferir `/api/health`, login, catálogo e agendamento.
+
+## Incidente
+
+Siga [resposta-a-incidentes.md](resposta-a-incidentes.md). Não recoloque foto vazada em chamado, print ou conversa. No dado da cliente, o salão é o controlador.
