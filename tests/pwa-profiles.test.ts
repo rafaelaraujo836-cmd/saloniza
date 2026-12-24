@@ -20,9 +20,10 @@ test("Os três manifestos iniciam no próprio escopo com ícones PNG de tamanho 
 })
 
 test("Área do salão, link profissional e recuperação administrativa usam cookies distintos", () => {
-  const profiles = ["/app", "/profissional/equipe", "/admin/redefinir-senha"].map(authProfileFromPath)
-  assert.equal(new Set(profiles.map(authCookieName)).size, 3)
+  const profiles = ["/app", "/profissional/equipe", "/admin/redefinir-senha", "/admin"].map(authProfileFromPath)
+  assert.equal(new Set(profiles.map(authCookieName)).size, 4)
   assert.equal(authProfileFromPath("/redefinir-senha?voltar=%2Fprofissional%2Fequipe"), "staff")
+  assert.equal(authCookieName("adminGoogle"), "saloniza-admin-google")
 })
 
 test("RPC genérico não pode configurar segundo fator nem chamar funções desconhecidas", () => {

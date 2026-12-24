@@ -7,6 +7,7 @@ describe("admin rpc allowlist", () => {
     assert.equal(adminRpcAllowed("admin_session_ok"), true)
     assert.equal(adminRpcAllowed("admin_sign_out"), true)
     assert.equal(adminRpcAllowed("admin_sign_in"), false)
+    assert.equal(adminRpcAllowed("admin_sign_in_google"), false)
     assert.equal(adminRpcAllowed("admin_mfa_open"), false)
     assert.equal(adminRpcAllowed("admin_mfa_pending"), false)
     assert.equal(adminRpcAllowed("public_booking"), false)

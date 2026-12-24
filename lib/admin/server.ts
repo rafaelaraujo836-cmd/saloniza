@@ -48,3 +48,33 @@ export async function adminRpc<T>(
   }
   return { data: payload as T, error: null }
 }
+
+export async function adminServiceRpc<T>(
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<{ data: T | null; error: string | null }> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || ""
+  const gate = process.env.ADMIN_SESSION_GATE || ""
+  if (!url || !key || !gate) return { data: null, error: "Servidor administrativo indisponível." }
+  const response = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      authorization: `Bearer ${key}`,
+      "content-type": "application/json",
+      "x-admin-gate": gate,
+      "x-admin-touch": "0",
+    },
+    body: JSON.stringify(args),
+    cache: "no-store",
+  })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = payload && typeof payload === "object" && "message" in payload
+      ? String(payload.message).replace(/^.*ERROR:\s*/, "").replace(/\n.*$/, "")
+      : "Não foi possível concluir."
+    return { data: null, error: message }
+  }
+  return { data: payload as T, error: null }
+}

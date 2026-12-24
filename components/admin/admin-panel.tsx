@@ -197,6 +197,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
   const router = useRouter()
   const [ready, setReady] = useState(false)
   const [token, setToken] = useState("")
+  const [googleChallenge, setGoogleChallenge] = useState("")
   const [page, setPage] = useState<PageId>(initialPage)
   const [paymentNotices, setPaymentNotices] = useState<ActivityNotice[]>([])
   const [feed, setFeed] = useState<AdminFeedItem[]>([])
@@ -234,9 +235,24 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
     let active = true
     fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" })
       .then((response) => response.json())
-      .then((data: { authenticated?: boolean }) => {
+      .then(async (data: { authenticated?: boolean }) => {
         if (!active) return
-        setToken(data.authenticated ? "session" : "")
+        if (data.authenticated) {
+          setToken("session")
+          setReady(true)
+          return
+        }
+        const google = await fetch("/api/admin/google", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        })
+        const payload = await google.json().catch(() => ({})) as { ok?: boolean; challenge?: string; error?: string }
+        if (!active) return
+        if (payload.challenge) setGoogleChallenge(payload.challenge)
+        if (payload.error) toast.error(payload.error)
+        setToken(payload.ok ? "session" : "")
         setReady(true)
       })
       .catch(() => {
@@ -344,7 +360,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
   }
 
   if (!token) {
-    return <AdminLogin onSuccess={setToken} />
+    return <AdminLogin onSuccess={setToken} initialChallenge={googleChallenge} />
   }
 
   return (
@@ -565,15 +581,21 @@ function AdminNotifications({
   )
 }
 
-function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
+function AdminLogin({ onSuccess, initialChallenge = "" }: { onSuccess: (token: string) => void; initialChallenge?: string }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [pending, setPending] = useState(false)
-  const [mode, setMode] = useState<"login" | "recover" | "mfa">("login")
-  const [challengeId, setChallengeId] = useState("")
+  const [googlePending, setGooglePending] = useState(false)
+  const [mode, setMode] = useState<"login" | "recover" | "mfa">(initialChallenge ? "mfa" : "login")
+  const [challengeId, setChallengeId] = useState(initialChallenge)
   const [mfaCode, setMfaCode] = useState("")
   const [useRecovery, setUseRecovery] = useState(false)
   const [recoverySent, setRecoverySent] = useState(false)
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get("erro") === "google") toast.error("Não foi possível entrar com o Google.")
+  }, [])
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -624,6 +646,26 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
       toast.error(error instanceof Error ? error.message : "Não foi possível confirmar o código.")
     } finally {
       setPending(false)
+    }
+  }
+
+  async function onGoogle() {
+    if (!getSupabaseEnv()) {
+      toast.error("Preencha o .env.local com a URL e a chave do Supabase.")
+      return
+    }
+    setGooglePending(true)
+    try {
+      const supabase = createClient("adminGoogle")
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/admin")}` },
+      })
+      if (error) throw error
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível entrar com o Google."
+      toast.error(message)
+      setGooglePending(false)
     }
   }
 
@@ -714,9 +756,15 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
                 </button>
               </>
             ) : null}
-            <Button type="submit" className="w-full" disabled={pending}>
+            <Button type="submit" className="w-full" disabled={pending || googlePending}>
               {pending ? "Aguarde..." : mode === "recover" ? "Enviar link" : "Entrar"}
             </Button>
+            {mode === "login" ? (
+              <Button type="button" variant="outline" className="w-full" disabled={googlePending || pending} onClick={() => void onGoogle()}>
+                <AdminGoogleMark />
+                {googlePending ? "Abrindo o Google..." : "Continuar com o Google"}
+              </Button>
+            ) : null}
           </>
         )}
         {mode === "recover" || mode === "mfa" ? (
@@ -737,6 +785,17 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
       <PrivacyLink />
       </div>
     </div>
+  )
+}
+
+function AdminGoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.55-5.17 3.55-8.65Z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.26v3.09A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.29V6.62H1.26a12 12 0 0 0 0 10.76l4.01-3.09Z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.14 15.24 0 12 0A12 12 0 0 0 1.26 6.62l4.01 3.09C6.22 6.88 8.87 4.77 12 4.77Z" />
+    </svg>
   )
 }
 
