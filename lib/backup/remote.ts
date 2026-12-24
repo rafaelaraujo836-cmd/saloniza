@@ -38,8 +38,8 @@ async function readOk(response: Response, label: string) {
   if (!response.ok) throw new Error(`${label} respondeu ${response.status}.`)
 }
 
-export async function exportSnapshot(options: Options): Promise<Snapshot> {
-  assertIsolatedProject(options.url)
+export async function exportSnapshot(options: Options, guard: (url: string) => void = assertIsolatedProject): Promise<Snapshot> {
+  guard(options.url)
   if (options.full && !isPrivileged(options.key)) {
     throw new Error("Cópia integral requer acesso de serviço no laboratório. Uma chave pública pode devolver tabelas vazias.")
   }
@@ -65,8 +65,8 @@ export async function exportSnapshot(options: Options): Promise<Snapshot> {
   }
 }
 
-export async function applySnapshot(options: Options, snapshot: Snapshot) {
-  assertIsolatedProject(options.url)
+export async function applySnapshot(options: Options, snapshot: Snapshot, guard: (url: string) => void = assertIsolatedProject) {
+  guard(options.url)
   let pending = snapshot.tables.map((table) => ({ table, status: "" }))
   for (let pass = 0; pass < 3 && pending.length > 0; pass += 1) {
     const retry: Array<{ table: TableDump; status: string }> = []
@@ -238,4 +238,8 @@ function isPrivileged(key: string) {
   try {
     return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")).role === "service_role"
   } catch { return false }
+}
+
+export function isPrivilegedBackupKey(key: string) {
+  return isPrivileged(key)
 }

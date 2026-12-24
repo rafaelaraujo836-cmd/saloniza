@@ -13,8 +13,17 @@ export type AsaasPayment = {
   externalReference: string | null
 }
 
+export function normalizeAsaasKey(raw: string) {
+  let key = raw.trim()
+  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+    key = key.slice(1, -1).trim()
+  }
+  if (key.startsWith("\\$")) key = key.slice(1)
+  return key
+}
+
 export function asaasConfig() {
-  const key = process.env.ASAAS_API_KEY?.trim() || ""
+  const key = normalizeAsaasKey(process.env.ASAAS_API_KEY || "")
   const webhookToken = process.env.ASAAS_WEBHOOK_TOKEN?.trim() || ""
   const base = (process.env.ASAAS_API_URL || "https://api-sandbox.asaas.com/v3").replace(/\/$/, "")
   return { key, webhookToken, base }

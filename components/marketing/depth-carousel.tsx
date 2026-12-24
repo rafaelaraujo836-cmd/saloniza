@@ -6,14 +6,16 @@ import { PlatformDemo } from "@/components/marketing/platform-demo"
 import { cn } from "@/lib/utils"
 
 const slides = [
-  { id: "agenda", title: "Agenda do dia", text: "Cada profissional vê os horários, o serviço e o valor, sem procurar em conversas." },
-  { id: "financeiro", title: "Financeiro do período", text: "O que entrou, o que saiu e as comissões ficam no mesmo fechamento." },
-  { id: "link", title: "Agendamento pelo link", text: "Quem agenda escolhe serviço, profissional e um horário livre." },
+  { id: "agenda", title: "Agenda do dia", text: "Cada profissional vê os horários, o serviço e o valor, sem procurar em conversas.", panel: "schedule" as const },
+  { id: "financeiro", title: "Financeiro do período", text: "O que entrou, o que saiu e as comissões ficam no mesmo fechamento.", panel: "finance" as const },
+  { id: "link", title: "Agendamento pelo link", text: "Quem agenda escolhe serviço, profissional e um horário livre.", panel: "booking" as const },
 ]
 
 export function DepthCarousel() {
   const [index, setIndex] = useState(0)
   const current = slides[index]
+  const previous = slides[(index + slides.length - 1) % slides.length]
+  const next = slides[(index + 1) % slides.length]
 
   function move(step: number) {
     setIndex((value) => (value + step + slides.length) % slides.length)
@@ -35,11 +37,31 @@ export function DepthCarousel() {
           </button>
         </div>
       </div>
-      <div className="depth-stage relative mx-auto max-w-4xl px-2 pb-6 pt-4">
-        <div className="depth-card depth-card-left" aria-hidden />
-        <div className="depth-card depth-card-right" aria-hidden />
-        <div key={current.id} className="relative z-10">
-          <PlatformDemo initialPanel={current.id === "agenda" ? "schedule" : current.id === "financeiro" ? "finance" : "booking"} hideTabs />
+      <div
+        className="depth-stage relative mx-auto max-w-4xl px-2 pb-6 pt-4"
+        onTouchStart={(event) => {
+          const touch = event.touches[0]
+          event.currentTarget.dataset.x = String(touch.clientX)
+        }}
+        onTouchEnd={(event) => {
+          const start = Number(event.currentTarget.dataset.x || 0)
+          const dx = event.changedTouches[0].clientX - start
+          if (dx < -40) move(1)
+          if (dx > 40) move(-1)
+        }}
+      >
+        <div className="depth-card depth-card-left hidden md:block" aria-hidden>
+          <div className="pointer-events-none origin-top scale-[0.92] p-3 opacity-80">
+            <PlatformDemo initialPanel={previous.panel} hideTabs />
+          </div>
+        </div>
+        <div className="depth-card depth-card-right hidden md:block" aria-hidden>
+          <div className="pointer-events-none origin-top scale-[0.92] p-3 opacity-80">
+            <PlatformDemo initialPanel={next.panel} hideTabs />
+          </div>
+        </div>
+        <div key={current.id} className="depth-slide relative z-10">
+          <PlatformDemo initialPanel={current.panel} hideTabs />
         </div>
       </div>
       <div className="mt-2 flex justify-center gap-2">

@@ -1,6 +1,7 @@
 "use client"
 
 import { CurrencyValue } from "@/components/currency-value"
+import { SwipeRow } from "@/components/ui/swipe-row"
 
 import { useMemo, useState } from "react"
 import { Trash2 } from "lucide-react"
@@ -106,8 +107,8 @@ export function FinanceSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">Financeiro</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h2 className="salon-page-title">Financeiro</h2>
+        <p className="salon-page-lead">
           Gestão financeira do estabelecimento. Os totais usam a mesma conta do início, da Inteligência e dos relatórios.
         </p>
       </div>
@@ -136,7 +137,7 @@ export function FinanceSection() {
       </Dialog>
       <PaymentMethods monthStart={range.start} monthEnd={range.end} />
       <CommissionList monthStart={range.start} monthEnd={range.end} />
-      <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <form onSubmit={onSubmit} className="salon-surface space-y-4 p-5">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="finance-name">Nome</Label>
@@ -216,9 +217,9 @@ export function FinanceSection() {
 
 function Summary({ title, value, negative }: { title: string; value: React.ReactNode; negative?: boolean }) {
   return (
-    <article className="rounded-xl border border-border bg-card p-5">
+    <article className="salon-surface p-5">
       <p className="text-sm text-muted-foreground">{title}</p>
-      <p className={`mt-2 text-2xl font-semibold ${negative ? "text-destructive" : ""}`}>{value}</p>
+      <p className={`mt-2 text-2xl font-semibold tracking-tight ${negative ? "text-destructive" : ""}`}>{value}</p>
     </article>
   )
 }
@@ -235,22 +236,24 @@ function List({
 }) {
   if (rows.length === 0) return null
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="salon-surface p-5">
       <h3 className="text-sm font-semibold">{title}</h3>
       <div className="mt-3 space-y-2">
         {rows.map((row) => (
-          <div key={row.id} className="flex items-center justify-between gap-3 rounded-lg bg-secondary/40 px-3 py-2">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{row.name}</p>
-              <p className="text-xs text-muted-foreground">{row.detail}</p>
+          <SwipeRow key={row.id} actionLabel="Remover" onAction={() => void onDelete(row.id)}>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-secondary/40 px-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{row.name}</p>
+                <p className="text-xs text-muted-foreground">{row.detail}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold">{formatBRL(row.amount)}</span>
+                <button type="button" className="text-muted-foreground hover:text-destructive" aria-label={`Remover ${row.name}`} onClick={() => void onDelete(row.id)}>
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold">{formatBRL(row.amount)}</span>
-              <button type="button" className="text-muted-foreground hover:text-destructive" aria-label={`Remover ${row.name}`} onClick={() => void onDelete(row.id)}>
-                <Trash2 className="size-4" />
-              </button>
-            </div>
-          </div>
+          </SwipeRow>
         ))}
       </div>
     </section>
@@ -266,7 +269,7 @@ function PaymentMethods({ monthStart, monthEnd }: { monthStart: string; monthEnd
   }
   if (groups.size === 0) return null
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="salon-surface p-5">
       <h3 className="text-sm font-semibold">Formas de pagamento</h3>
       <div className="mt-3 space-y-2">
         {[...groups.entries()].map(([method, amount]) => (
@@ -298,7 +301,7 @@ function CommissionList({ monthStart, monthEnd }: { monthStart: string; monthEnd
   const pending = rows.filter(item=>!item.settled_on && !item.reversed_at)
   const total = rows.filter(item=>!item.reversed_at).reduce((sum,item)=>sum+item.amount,0)
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="salon-surface p-5">
       {pending.length > 0 && <Button className="mb-3" variant="outline" disabled={busy} onClick={()=>settle(pending.map(item=>item.id))}>Acertar pendentes · {formatBRL(pending.reduce((n,c)=>n+c.amount,0))}</Button>}
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">Comissões do mês</h3>

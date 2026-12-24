@@ -664,7 +664,7 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
         <ThemeToggle />
       </div>
       <div className="flex w-full max-w-md flex-col items-center gap-4">
-      <form onSubmit={mode === "recover" ? onRecover : mode === "mfa" ? onMfa : onSubmit} className="w-full space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+      <form method="post" onSubmit={mode === "recover" ? onRecover : mode === "mfa" ? onMfa : onSubmit} className="w-full space-y-5 salon-surface p-5 sm:p-6">
         <div className="flex flex-col items-start gap-4">
           <AdminProfilePhoto className="h-14 w-14" />
           <BrandLogo className="h-10" />
@@ -945,12 +945,12 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
         <p className="mt-1 text-sm text-muted-foreground">Valores pagos pelos salões, separados por plano.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <article className="rounded-xl border border-border bg-card p-5">
+        <article className="salon-surface p-5">
           <p className="text-sm text-muted-foreground">Empresas cadastradas</p>
           <p className="mt-2 text-2xl font-semibold">{loading && !data ? "..." : data?.company_count || 0}</p>
           <p className="mt-1 text-xs text-muted-foreground">Quantas empresas existem agora na plataforma.</p>
         </article>
-        <article className="rounded-xl border border-border bg-card p-5">
+        <article className="salon-surface p-5">
           <p className="text-sm text-muted-foreground">Valor das empresas</p>
           <p className="mt-2 text-2xl font-semibold">{valueLoading ? "..." : <CurrencyValue amount={companyValue} />}</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -1033,17 +1033,17 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
       ) : null}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {(data?.totals || []).map((item) => (
-          <article key={item.plan_id} className="rounded-xl border border-border bg-card p-5">
+          <article key={item.plan_id} className="salon-surface p-5">
             <p className="text-sm text-muted-foreground">{item.plan_name}</p>
             <p className="mt-2 text-2xl font-semibold">{formatBRL(item.amount)}</p>
           </article>
         ))}
-        <article className="rounded-xl border border-border bg-card p-5">
+        <article className="salon-surface p-5">
           <p className="text-sm text-muted-foreground">Total</p>
           <p className="mt-2 text-2xl font-semibold"><CurrencyValue amount={data?.total || 0} /></p>
         </article>
       </div>
-      <section className="rounded-xl border border-border bg-card px-5 py-4">
+      <section className="salon-surface px-5 py-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-sm text-muted-foreground">Gastos gerais</p>
@@ -1058,7 +1058,7 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
         <p className="mt-2 text-xs text-muted-foreground">Entram sozinhos quando você lança em Tráfego ou em Finanças. O valor das assinaturas não muda.</p>
       </section>
       <div className="grid items-stretch gap-4 md:grid-cols-2">
-      <section className="flex h-full min-h-[460px] flex-col rounded-xl border border-border bg-card p-5">
+      <section className="flex h-full min-h-[460px] flex-col salon-surface p-5">
         <div className="mb-4 space-y-3">
           <div>
             <h2 className="text-base font-semibold">Entradas do período</h2>
@@ -1151,7 +1151,7 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
         }))}
       />
       </div>
-      <section className="rounded-xl border border-border bg-card">
+      <section className="salon-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <h2 className="text-base font-semibold">Últimos pagamentos</h2>
@@ -1163,7 +1163,13 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
           </div>
         </div>
         <div className="space-y-2 border-t border-border px-5 py-4">
-          {loading ? <p className="text-sm text-muted-foreground">Carregando...</p> : null}
+          {loading ? (
+            <div className="space-y-2" aria-live="polite">
+              <div className="salon-skeleton h-12" />
+              <div className="salon-skeleton h-12" />
+              <p className="text-sm text-muted-foreground">Carregando...</p>
+            </div>
+          ) : null}
           {!loading && recentPayments.length === 0 ? (
             <p className="text-sm text-muted-foreground">{query.trim() ? "Nenhum pagamento encontrado." : "Nenhum pagamento de assinatura neste período."}</p>
           ) : null}
@@ -1319,7 +1325,7 @@ function SubscriptionsPage({ token, onExpired, query }: { token: string; onExpir
         <p className="mt-1 text-sm text-muted-foreground">Trial global, exigência de plano e a assinatura de cada empresa.</p>
       </div>
       <section className="grid gap-4 lg:grid-cols-2">
-        <form onSubmit={saveGlobalTrial} className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <form onSubmit={saveGlobalTrial} className="space-y-3 salon-surface p-5">
           <h2 className="text-base font-semibold">Trial para todas as empresas</h2>
           <p className="text-sm text-muted-foreground">Conta os dias a partir da criação de cada salão. Zero desliga o trial global. O plano escolhido vale para quem ainda não tem assinatura ativa. Quem já assinou continua no plano da assinatura.</p>
           <div className="flex flex-wrap items-end gap-3">
@@ -1338,7 +1344,7 @@ function SubscriptionsPage({ token, onExpired, query }: { token: string; onExpir
           </div>
           <Button type="submit">Salvar trial global</Button>
         </form>
-        <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <div className="space-y-3 salon-surface p-5">
           <h2 className="text-base font-semibold">Exigir assinatura depois do cadastro</h2>
           <p className="text-sm text-muted-foreground">Desligada por padrão. Ligada, a conta nova só usa a plataforma depois de ativar um plano. Assinatura e configurações continuam acessíveis.</p>
           <Button type="button" variant={requirePlan ? "default" : "outline"} onClick={toggleRequired}>
@@ -1443,7 +1449,7 @@ function CompanyCard({
     (subscription && plan !== company.subscription_plan)
 
   return (
-    <article className={cn("overflow-hidden rounded-xl border border-border bg-card", mode === "company" && "flex flex-col sm:flex-row sm:flex-wrap")}>
+    <article className={cn("overflow-hidden salon-surface", mode === "company" && "flex flex-col sm:flex-row sm:flex-wrap")}>
       {mode === "company" && <label className="grid w-full gap-2 border-b bg-secondary/40 p-3 text-sm font-medium sm:flex sm:items-center sm:justify-between">Estabelecimento de demonstração
         <select className="rounded-lg border bg-background p-2" disabled={pending} value={company.demo_plan || ""} onChange={async e => {
           const next = e.target.value
@@ -1666,7 +1672,7 @@ function PlansPage({ token, onExpired, query }: { token: string; onExpired: () =
         <h1 className="text-2xl font-semibold">Planos</h1>
         <p className="mt-1 text-sm text-muted-foreground">Valores e funções de cada plano. A mudança vale para os salões na hora.</p>
       </div>
-      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <section className="space-y-4 salon-surface p-5">
         <p className="text-sm text-muted-foreground">Adicione uma função e marque, em cada plano, se ela entra ou não. Retirar tira a função de todos os planos.</p>
         <form
           className="flex flex-wrap items-end gap-3"
@@ -1804,7 +1810,7 @@ function PlanEditor({
   }
 
   return (
-    <form onSubmit={save} className="space-y-4 rounded-xl border border-border bg-card p-5">
+    <form onSubmit={save} className="space-y-4 salon-surface p-5">
       <div className="space-y-2">
         <Label>Nome</Label>
         <Input value={name} onChange={(event) => setName(event.target.value)} />
@@ -1925,7 +1931,7 @@ function SettingsPage({ token, onExpired, query }: { token: string; onExpired: (
       ) : null}
       <div className="grid items-start gap-6 lg:grid-cols-2">
       {textIncludes(query, "contato suporte nome empresa telefone whatsapp email e-mail foto logo") ? (
-      <form onSubmit={saveCompany} className={`space-y-4 rounded-xl border border-border bg-card p-5 ${textIncludes(query, "acesso painel email e-mail senha entrar") ? "" : "lg:col-span-2"}`}>
+      <form onSubmit={saveCompany} className={`space-y-4 salon-surface p-5 ${textIncludes(query, "acesso painel email e-mail senha entrar") ? "" : "lg:col-span-2"}`}>
         <div className="flex items-center gap-4">
           <AdminProfilePhoto className="h-16 w-16" />
           <p className="text-sm text-muted-foreground">Foto do perfil. No tema claro ela fica preta. No tema escuro, branca.</p>
@@ -1952,7 +1958,7 @@ function SettingsPage({ token, onExpired, query }: { token: string; onExpired: (
       </form>
       ) : null}
       {textIncludes(query, "acesso painel email e-mail senha entrar") ? (
-      <section className={`space-y-6 rounded-xl border border-border bg-card p-5 ${textIncludes(query, "contato suporte nome empresa telefone whatsapp email e-mail foto logo") ? "" : "lg:col-span-2"}`}>
+      <section className={`space-y-6 salon-surface p-5 ${textIncludes(query, "contato suporte nome empresa telefone whatsapp email e-mail foto logo") ? "" : "lg:col-span-2"}`}>
         <div>
           <h2 className="text-base font-semibold">Acesso do painel</h2>
           <p className="mt-1 text-sm text-muted-foreground">Este e-mail e esta senha servem só para entrar em /admin. O e-mail de suporte, acima, é o que os salões veem.</p>

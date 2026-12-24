@@ -182,7 +182,19 @@ function NotificationsButton() {
         detail: `${sale.quantity} un. · ${formatShortDate(sale.sold_at)}`,
       }
     })
-    return [...paymentNotes, ...expenseNotes, ...saleNotes].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)
+    const sorted = [...paymentNotes, ...expenseNotes, ...saleNotes].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)
+    if (sorted.length < 4) return sorted
+    const groups = [
+      { id: "payments", title: `${paymentNotes.length} pagamentos recentes`, detail: paymentNotes[0]?.title || "", items: paymentNotes },
+      { id: "expenses", title: `${expenseNotes.length} gastos recentes`, detail: expenseNotes[0]?.title || "", items: expenseNotes },
+      { id: "sales", title: `${saleNotes.length} vendas recentes`, detail: saleNotes[0]?.title || "", items: saleNotes },
+    ].filter((group) => group.items.length > 1)
+    if (groups.length === 0) return sorted
+    const groupedIds = new Set(groups.flatMap((group) => group.items.map((item) => item.id)))
+    return [
+      ...groups.map((group) => ({ id: group.id, at: group.items[0].at, title: group.title, detail: group.detail })),
+      ...sorted.filter((note) => !groupedIds.has(note.id)),
+    ].slice(0, 12)
   }, [clients, expenses, payments, productSales, products])
 
   const unread = notes.filter((note) => !seenAt || note.at > seenAt).length

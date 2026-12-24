@@ -11,7 +11,21 @@ import { formatBRL, initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const SALON = "Salão Aurora"
-const DEMO_DAY = "2026-12-11"
+
+function demoAnchor() {
+  const now = new Date()
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  if (day.getDay() === 0) day.setDate(day.getDate() - 2)
+  if (day.getDay() === 6) day.setDate(day.getDate() - 1)
+  return day
+}
+
+function isoDay(date: Date) {
+  return format(date, "yyyy-MM-dd")
+}
+
+const DEMO_DATE = demoAnchor()
+const DEMO_DAY = isoDay(DEMO_DATE)
 
 const services = [
   { id: "corte", name: "Corte feminino", price: 80, minutes: 45, staff: ["ana"] },
@@ -32,16 +46,11 @@ const appointments = [
   { id: "4", time: "15:30", minutes: 40, service: "Manicure", client: "Camila Souza", staff: "carla", price: 45 },
 ]
 
-const movement = [
-  { day: "04/12", faturamento: 620, gastos: 180 },
-  { day: "05/12", faturamento: 890, gastos: 220 },
-  { day: "08/12", faturamento: 740, gastos: 190 },
-  { day: "09/12", faturamento: 1100, gastos: 280 },
-  { day: "10/12", faturamento: 980, gastos: 250 },
-  { day: "11/12", faturamento: 1260, gastos: 310 },
-  { day: "12/12", faturamento: 1350, gastos: 340 },
-  { day: "13/12", faturamento: 1480, gastos: 370 },
-]
+const movement = [620, 890, 740, 1100, 980, 1260, 1350, 1480].map((faturamento, index) => {
+  const date = new Date(DEMO_DATE)
+  date.setDate(DEMO_DATE.getDate() - (7 - index))
+  return { day: format(date, "dd/MM"), faturamento, gastos: Math.round(faturamento * 0.26) }
+})
 
 const menu = [
   { id: "overview", label: "Início", icon: LayoutDashboard },
@@ -196,7 +205,7 @@ function OverviewPanel({ compact }: { compact: boolean }) {
       <div className="rounded-xl border border-border bg-card">
         <div className="border-b border-border px-4 py-3">
           <p className="text-sm font-semibold">Próximos atendimentos</p>
-          <p className="text-xs text-muted-foreground">Sexta, 11 de dezembro</p>
+          <p className="text-xs text-muted-foreground">{format(DEMO_DATE, "EEEE, d 'de' MMMM", { locale: ptBR })}</p>
         </div>
         <ul className="divide-y divide-border">
           {(compact ? appointments.slice(0, 2) : appointments).map((item) => (
@@ -272,8 +281,8 @@ function MovementChart({ compact, chartId }: { compact: boolean; chartId: string
 function SchedulePanel() {
   const [day, setDay] = useState(DEMO_DAY)
   const month = useMemo(() => {
-    const start = startOfWeek(startOfMonth(new Date(2026, 11, 1)), { weekStartsOn: 1 })
-    const end = endOfWeek(endOfMonth(new Date(2026, 11, 1)), { weekStartsOn: 1 })
+    const start = startOfWeek(startOfMonth(DEMO_DATE), { weekStartsOn: 1 })
+    const end = endOfWeek(endOfMonth(DEMO_DATE), { weekStartsOn: 1 })
     return eachDayOfInterval({ start, end })
   }, [])
   const rows = day === DEMO_DAY ? appointments : []
@@ -282,14 +291,14 @@ function SchedulePanel() {
     <div className="space-y-3 p-3 sm:p-4">
       <p className="text-sm font-semibold">Agenda</p>
       <div className="rounded-2xl border border-border bg-card p-3">
-        <p className="mb-2 text-center text-sm font-medium">Dezembro 2026</p>
+        <p className="mb-2 text-center text-sm font-medium">{format(DEMO_DATE, "MMMM yyyy", { locale: ptBR })}</p>
         <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted-foreground">
           {["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((label) => (
             <span key={label} className="py-1">{label}</span>
           ))}
           {month.map((date) => {
             const iso = format(date, "yyyy-MM-dd")
-            const inMonth = isSameMonth(date, new Date(2026, 11, 1))
+            const inMonth = isSameMonth(date, DEMO_DATE)
             const selected = iso === day
             const count = iso === DEMO_DAY ? appointments.length : 0
             return (
@@ -464,7 +473,7 @@ function BookingPanel() {
           </label>
           <div className="space-y-1.5 text-sm">
             <p className="font-medium">Data</p>
-            <p className="rounded-md border border-border bg-background px-3 py-2">Sexta, 11/12/2026</p>
+            <p className="rounded-md border border-border bg-background px-3 py-2">{format(DEMO_DATE, "EEEE, dd/MM/yyyy", { locale: ptBR })}</p>
           </div>
           <div className="space-y-2">
             <p className="text-sm font-medium">Horários livres</p>

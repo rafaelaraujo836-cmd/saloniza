@@ -63,7 +63,7 @@ export function GallerySection() {
       </div>
 
       {visible.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-8 text-sm text-muted-foreground">
+        <div className="salon-surface p-8 text-sm text-muted-foreground">
           {query ? `Nenhum registro para “${search.trim()}”.` : "Nenhuma foto na galeria ainda."}
         </div>
       ) : (
@@ -80,7 +80,7 @@ export function GallerySection() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") setTarget(item)
                 }}
-                className="text-left bg-card border border-border rounded-xl p-3 sm:p-4 hover:border-accent/50 transition-colors space-y-3"
+                className="salon-surface space-y-3 p-3 text-left transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30 sm:p-4"
               >
                 <BeforeAfterPreview beforeUrl={item.before_photo_url} afterUrl={item.after_photo_url} />
                 <div className="space-y-1 min-w-0">

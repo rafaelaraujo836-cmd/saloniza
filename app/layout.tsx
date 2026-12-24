@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     type: "website",
     url: "https://saloniza.com",
   },
-  robots: { index: true, follow: true },
+  robots: process.env.VERCEL_ENV === "production" ? { index: true, follow: true } : { index: false, follow: false },
   applicationName: "Saloniza",
   generator: 'v0.app',
   appleWebApp: {

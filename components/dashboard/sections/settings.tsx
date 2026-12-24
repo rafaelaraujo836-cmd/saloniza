@@ -92,7 +92,7 @@ export function SettingsSection() {
       {showSupport || showSalon ? (
       <div className={`space-y-6 ${showWhatsapp ? "" : "lg:col-span-2"}`}>
       {showSupport ? (
-        <section className="space-y-2 rounded-xl border border-border bg-card p-6">
+        <section className="salon-surface space-y-2 p-6">
           <h2 className="text-base font-semibold text-foreground">Suporte da plataforma</h2>
           <p className="text-sm text-muted-foreground">
             {[support.owner_name, support.company_name].filter(Boolean).join(" · ") || "Contato da empresa que administra a plataforma."}
@@ -109,7 +109,7 @@ export function SettingsSection() {
         </section>
       ) : null}
       {showSalon ? (
-      <form onSubmit={onSubmit} className="space-y-6 rounded-xl border border-border bg-card p-6">
+      <form onSubmit={onSubmit} className="salon-surface space-y-6 p-6">
         <div>
           <h2 className="text-base font-semibold text-foreground">Dados do salão</h2>
           <p className="text-sm text-muted-foreground mt-1">Nome, documento, WhatsApp, foto de perfil e foto de capa.</p>
@@ -120,7 +120,7 @@ export function SettingsSection() {
         ) : null}
 
         {showPhoto ? (
-        <div className={showWhatsapp ? "space-y-6" : "grid gap-6 md:grid-cols-2"}>
+        <div className="space-y-6">
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">Foto de perfil</p>
             <PersonPhoto

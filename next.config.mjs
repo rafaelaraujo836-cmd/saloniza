@@ -28,8 +28,16 @@ const nextConfig = {
         ].join("; "),
       },
     ]
+    const preview = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production"
+    const indexing = preview
+      ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+      : []
     return [
-      { source: "/:path*", headers: security },
+      { source: "/:path*", headers: [...security, ...indexing] },
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/app/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/profissional/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/login", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       ...["admin", "app", "profissional"].map(area => ({
         source: "/" + area + "/sw.js",
         headers: [

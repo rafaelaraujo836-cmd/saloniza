@@ -358,7 +358,7 @@ export function PersonPhoto({
 
   return (
     <div className="space-y-2">
-      <div className={cn("flex gap-4", format === "square" ? "items-center" : "flex-col sm:flex-row sm:items-start")}>
+      <div className={cn("flex gap-4", format === "square" ? "items-center" : "flex-col items-start")}>
         <PhotoPicker preview={preview} name={name} shape={preset.picker} onFile={onFile} />
         <div className="space-y-2 min-w-0">
           <p className="text-xs text-muted-foreground">{hint}</p>

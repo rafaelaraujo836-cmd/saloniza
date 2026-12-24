@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { SuccessCheck } from "@/components/ui/success-check"
 import { formatBRL } from "@/lib/format"
 import { type SubscriptionPlan, type SubscriptionPlanId } from "@/lib/subscription-plans"
 
@@ -132,7 +133,7 @@ export function SubscriptionSection() {
       {salon.demo ? <p role="status">Demonstração · Pagamentos e mensagens simulados.</p> : <ReferralCard />}
 
       {plans.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-8 text-sm text-muted-foreground">
+        <div className="salon-surface p-8 text-sm text-muted-foreground">
           {search ? "Nenhum plano para esta busca." : "Ofertas indisponíveis. Atualize a página para tentar novamente."}
         </div>
       ) : (
@@ -153,7 +154,8 @@ export function SubscriptionSection() {
 
       <div id="resumo-plano" className="mx-auto max-w-md w-full space-y-3">
         {source.filter(p=>p.id===selected).map(p=><p key={p.id} className="text-center font-medium">{p.name} · {formatBRL(p.price)} por mês</p>)}
-        <div className="bg-card border border-border rounded-xl px-5 py-3 text-center text-sm text-muted-foreground">
+        <div className="salon-surface px-5 py-3 text-center text-sm text-muted-foreground">
+          {salon.subscription_active ? <div className="mb-2 flex justify-center"><SuccessCheck label="Assinatura ativa" /></div> : null}
           Plano ativo:{" "}
           <span className="font-semibold text-foreground">
             {source.find((p) => p.id === (salon.effective_plan ?? salon.subscription_plan))?.name || "Contrato anterior"}

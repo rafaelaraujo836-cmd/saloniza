@@ -34,7 +34,7 @@ export function ServicesSection() {
         </Button>
       </div>
       {visible.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-8 text-sm text-muted-foreground">
+        <div className="salon-surface p-8 text-sm text-muted-foreground">
           {query ? `Nenhum serviço encontrado para “${search.trim()}”.` : "Nenhum serviço cadastrado."}
         </div>
       ) : (
@@ -47,7 +47,7 @@ export function ServicesSection() {
               <button
                 key={service.id}
                 onClick={() => setTarget(service)}
-                className="text-left bg-card border border-border rounded-xl p-4 hover:border-accent/50 transition-colors"
+                className="salon-surface p-4 text-left transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/30"
               >
                 <div className="flex items-start gap-3">
                   <ListAvatar photo={service.photo_url} name={service.name} />

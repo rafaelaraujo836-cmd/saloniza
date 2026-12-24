@@ -14,6 +14,8 @@ O alvo configurado é a função `health_ok` do projeto isolado `saloniza-testes
 
 Se a resposta não for saudável, o job falha e abre um aviso com o rótulo `disponibilidade`. Quando uma execução seguinte responde, o aviso é comentado e fechado. Uma execução sem segredo configurado não abre nem fecha aviso.
 
+Em 23/12/2026 e de novo em 24/12/2026 o script local comprovou três saídas: `disponível` contra `health_ok` do laboratório, `indisponível` quando o caminho foi trocado, e `monitor sem destino configurado` sem segredo. O disparo manual do workflow no GitHub retornou 404 porque o arquivo ainda não está na branch padrão. Por isso a abertura e o fechamento do aviso no GitHub ainda não foram comprovados.
+
 Não aponte esse segredo para `saloniza.com` antes de publicar o endpoint `/api/health`.
 
 ## Consumo

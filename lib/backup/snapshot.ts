@@ -45,6 +45,18 @@ export function assertIsolatedProject(url: string, allowedRef = process.env.BACK
   }
 }
 
+export function assertProductionProject(url: string) {
+  let host = ""
+  try {
+    host = new URL(url).host
+  } catch {
+    throw new Error("A URL do backup de produção não é válida.")
+  }
+  if (!host.startsWith(`${PRODUCTION_REF}.`) || host.includes(ISOLATED_REF)) {
+    throw new Error("A rotina de produção recusa qualquer projeto que não seja o de produção.")
+  }
+}
+
 export function isSecretColumn(name: string) {
   const normalized = name.toLowerCase()
   if (normalized === "whatsapp_token_configured") return false

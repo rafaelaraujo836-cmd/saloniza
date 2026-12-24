@@ -118,7 +118,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
                   .filter((item) => !item.reversed_at && item.employee_id === employee.id)
                   .reduce((sum, item) => sum + item.amount, 0)
                 return (
-                  <div key={employee.id} className="bg-card border border-border rounded-xl p-4">
+                  <div key={employee.id} className="salon-surface p-4 transition-transform duration-200 hover:-translate-y-0.5">
                     <button type="button" onClick={() => setEmployeeOpen(employee)} className="w-full text-left">
                     <div className="flex items-center gap-3">
                       <Avatar photo={employee.photo_url} name={employee.name} />
@@ -264,7 +264,7 @@ function ClientsTable({
   const today = toISODate(new Date())
   const rows = [...clients].sort((a, b) => lastVisit(b, appointments, today).localeCompare(lastVisit(a, appointments, today)) || a.name.localeCompare(b.name, "pt-BR"))
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+    <div className="salon-surface overflow-x-auto">
       <table className="w-full min-w-[760px] text-left text-sm">
         <thead className="text-xs uppercase tracking-wide text-muted-foreground">
           <tr className="border-b border-border">
@@ -355,7 +355,7 @@ function lastVisit(client: { id: string }, appointments: { client_id: string; sc
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="bg-card border border-border rounded-xl p-8 text-sm text-muted-foreground">{text}</div>
+  return <div className="salon-surface p-8 text-sm text-muted-foreground">{text}</div>
 }
 
 function paySummary(employee: Employee) {

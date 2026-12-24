@@ -2,6 +2,20 @@
 
 Este roteiro exige aprovação do responsável após revisão externa. Até lá, manter o domínio, o banco real e a branch main inalterados. Nunca promover diretamente um Preview que tenha variáveis do laboratório.
 
+## Ordem desta publicação
+
+1. Congelar o SHA aprovado e conferir Preview, Actions e laboratório.
+2. Validar backup de produção em modo `validate` e `simulate`. Só então autorizar a cópia real.
+3. Guardar Auth, Vault e segredos à parte.
+4. Aplicar no banco de produção apenas as migrações ausentes, na ordem da seção 3.
+5. Criar o bucket `salon-private` e ensaiar a mudança das fotos.
+6. Configurar na Vercel de Production as variáveis administrativas e do Asaas, sem reutilizar as do Preview.
+7. Publicar o mesmo SHA em Production.
+8. Verificar saúde, login, catálogo, checkout e noindex das áreas privadas.
+9. Reverter a aplicação e, se preciso, restaurar a cópia, sem apagar o banco.
+
+O que pode ser automatizado depois da autorização: backup, conferência de migrações, build, deploy e checagem de saúde. O que depende do proprietário: autorização de produção, DNS, dados jurídicos, TOTP pessoal, Drive, chave `service_role` do laboratório e homologação humana do Asaas quando o provedor pedir CAPTCHA.
+
 ## 1. Preparar a janela
 
 1. Registrar o SHA aprovado, versão ativa da Vercel, versões do banco, políticas RLS, configurações de Auth, tarefas agendadas e nomes das variáveis por ambiente. Conferir o diff desde a versão realmente instalada. Suspender gravações durante migrações incompatíveis e planejar reprocessamento idempotente dos eventos de cobrança.
@@ -10,7 +24,7 @@ Este roteiro exige aprovação do responsável após revisão externa. Até lá,
 
 ## 2. Backup e restauração obrigatórios
 
-Fazer cópia imediata consistente de produção antes de qualquer escrita. Exportar esquema, dados, políticas, funções, gatilhos, extensões e agendamentos com mecanismo suportado pelo provedor. Incluir os dados comerciais do esquema privado, termos congelados, condições demo e histórico de acertos. Proteger separadamente Auth, identidades, fatores e material de recuperação. Inventariar Vault, chaves de criptografia, credenciais de integração e variáveis do servidor em cofre com acesso restrito. Não usar o script de laboratório para produção.
+Fazer cópia imediata consistente de produção antes de qualquer escrita. Usar `scripts/backup/production.ts` somente depois de `PRODUCTION_BACKUP_MODE=validate`, ensaio `simulate` no laboratório e autorização explícita com `PRODUCTION_BACKUP_AUTHORIZED=1` e `PRODUCTION_BACKUP_EXECUTE=1`. Exportar esquema, dados, políticas, funções, gatilhos, extensões e agendamentos com mecanismo suportado pelo provedor. Incluir os dados comerciais do esquema privado, termos congelados, condições demo e histórico de acertos. Proteger separadamente Auth, identidades, fatores e material de recuperação. Inventariar Vault, chaves de criptografia, credenciais de integração e variáveis do servidor em cofre com acesso restrito. Não usar o script de laboratório para produção. A restauração de produção usa o mesmo script com `PRODUCTION_BACKUP_MODE=restore` e as mesmas travas.
 
 Copiar separadamente todos os objetos de Storage com caminhos, metadados, permissões, contagem, bytes e SHA-256. Cifrar cópias, manter chaves fora do arquivo e verificar abertura. Não transferir conteúdo real ao Drive sem autorização específica. Restaurar em destino segregado autorizado para recuperação, sem integração de envio ou cobrança, conferir contagens, vínculos, hashes, políticas e acessos. Nunca carregar dados reais no saloniza-testes. Sem restauração comprovada, interromper.
 

@@ -331,8 +331,25 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sua_chave_publica`}</pre>
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-      <p className="text-sm text-muted-foreground">Carregando o salão...</p>
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-5 p-4 sm:p-6 lg:flex-row">
+        <div className="hidden w-60 shrink-0 space-y-3 lg:block">
+          <div className="salon-skeleton h-10 w-36" />
+          <div className="salon-skeleton h-9 w-full" />
+          <div className="salon-skeleton h-9 w-full" />
+          <div className="salon-skeleton h-9 w-5/6" />
+        </div>
+        <div className="flex-1 space-y-4">
+          <div className="salon-skeleton h-16 w-full" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="salon-skeleton h-28" />
+            <div className="salon-skeleton h-28" />
+            <div className="salon-skeleton h-28" />
+          </div>
+          <div className="salon-skeleton h-64 w-full" />
+          <p className="text-sm text-muted-foreground">Carregando o salão...</p>
+        </div>
+      </div>
     </div>
   )
 }

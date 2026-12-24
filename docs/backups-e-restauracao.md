@@ -12,7 +12,7 @@ A cópia não inclui `auth.users`, o Vault nem as tabelas de segredo do WhatsApp
 
 A URL de produção é recusada. O padrão só aceita o projeto `saloniza-testes`.
 
-`scripts/backup/production.ts` prepara a rotina de produção e permanece inerte: sem `PRODUCTION_BACKUP_AUTHORIZED=1` ela encerra sem ler dados. Mesmo com essa marca, esta etapa não executa a cópia. Auth, Vault e segredos ficam fora do pacote e precisam de guarda separada. Uma execução do workflow sem Drive ou sem chave termina em falha com a frase “Backup não executado”, para não parecer uma cópia concluída.
+`scripts/backup/production.ts` é a rotina de produção. O padrão recusa a execução: sem `PRODUCTION_BACKUP_AUTHORIZED=1` e `PRODUCTION_BACKUP_EXECUTE=1` ela encerra sem ler dados. `PRODUCTION_BACKUP_MODE=validate` só confere a configuração. `PRODUCTION_BACKUP_MODE=simulate` cifra, confere e restaura um pacote fictício, sem autorização de produção. A leitura do laboratório só entra na simulação com chave de serviço; uma chave pública não é tratada como cópia concluída. A cópia efetiva exige URL de produção, chave própria, cifra e destino local ou Drive já autorizado. Auth, Vault e segredos ficam fora do pacote e precisam de guarda separada. Uma execução do workflow sem Drive ou sem chave termina em falha com a frase “Backup não executado”, para não parecer uma cópia concluída. Esta etapa executou `validate` e `simulate` localmente e recusou `execute`. Não leu o banco real nem enviou dados ao Drive.
 
 ## Limites após a consolidação
 

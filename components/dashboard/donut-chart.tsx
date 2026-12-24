@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts"
 import { formatBRL } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -18,9 +19,14 @@ export function DonutChart({
   const data = slices.filter((slice) => slice.value > 0)
   const total = data.reduce((sum, slice) => sum + slice.value, 0)
   const percentOf = (value: number) => (total > 0 ? Math.round((value / total) * 100) : 0)
+  const [chartMotion, setChartMotion] = useState(false)
+
+  useEffect(() => {
+    setChartMotion(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  }, [])
 
   return (
-    <section className={cn("flex h-full min-h-[460px] flex-col rounded-xl border border-border bg-card p-5", className)}>
+    <section className={cn("salon-surface flex h-full min-h-[460px] flex-col p-5", className)}>
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
       <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
       {data.length === 0 ? (
@@ -30,7 +36,7 @@ export function DonutChart({
           <div className="h-44 w-full max-w-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={data} dataKey="value" nameKey="name" innerRadius={58} outerRadius={80} paddingAngle={2} stroke="none">
+                <Pie data={data} dataKey="value" nameKey="name" innerRadius={58} outerRadius={80} paddingAngle={2} stroke="none" isAnimationActive={chartMotion} animationDuration={280}>
                   {data.map((slice) => (
                     <Cell key={slice.name} fill={slice.color} />
                   ))}

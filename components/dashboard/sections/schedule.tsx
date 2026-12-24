@@ -199,7 +199,7 @@ function DayBoard({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
+    <section className="salon-surface overflow-hidden">
       <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold">{formatShortDate(day)}</h2>

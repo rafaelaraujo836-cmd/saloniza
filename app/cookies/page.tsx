@@ -19,7 +19,7 @@ export default function CookiesPage() {
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-12 text-sm leading-relaxed sm:px-6">
         <h1 className="text-3xl font-semibold">Cookies</h1>
         <p className="text-muted-foreground">
-          A Saloniza grava apenas o que é necessário para entrar, manter a sessão do salão e lembrar o tema claro ou escuro neste navegador. Não usamos cookie de anúncio, Pixel ou Google Analytics.
+          A Saloniza grava apenas o que é necessário para entrar, manter a sessão do salão e lembrar o tema claro ou escuro neste navegador. Se você marcar “Lembrar neste computador”, só o e-mail fica neste navegador. A senha não é armazenada. Não usamos cookie de anúncio, Pixel ou Google Analytics.
         </p>
         <p className="text-muted-foreground">
           Por isso não há um banner pedindo consentimento de marketing. O cookie da sessão é do próprio site, não é compartilhado com outro domínio e deixa de valer quando a sessão termina ou quando os dados do site são apagados no navegador.

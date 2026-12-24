@@ -118,7 +118,7 @@ function SalonBanner() {
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
+    <section className="salon-surface overflow-hidden">
       <div className="relative h-36 bg-secondary sm:h-52">
         {salon.cover_url ? <img src={salon.cover_url} alt="" className="h-full w-full object-cover" /> : null}
         <button
@@ -250,6 +250,7 @@ export function OverviewSection() {
   const [settlingId, setSettlingId] = useState<string | null>(null)
   const [chartDay, setChartDay] = useState<string | null>(null)
   const [paymentDay, setPaymentDay] = useState<string | null>(null)
+  const [chartMotion, setChartMotion] = useState(false)
 
   function focusChartDay(iso: string) {
     setChartDay(iso || null)
@@ -267,6 +268,10 @@ export function OverviewSection() {
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000)
     return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    setChartMotion(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
   }, [])
 
   const range = useMemo(() => resolveRange(period, from, to), [period, from, to])
@@ -499,7 +504,7 @@ export function OverviewSection() {
     <div className="space-y-6">
       <SalonBanner />
       {(services.length === 0 || employees.length === 0 || !salon.booking_slug) ? (
-        <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <section className="salon-surface p-4 sm:p-5">
           <h2 className="text-base font-semibold">Primeiros passos</h2>
           <p className="mt-1 text-sm text-muted-foreground">Cadastre o essencial e compartilhe o link. Você pode fazer isso agora ou depois.</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -560,7 +565,7 @@ export function OverviewSection() {
       </p>
 
       <div className="grid items-stretch gap-4 md:grid-cols-2">
-        <div className="flex h-full min-h-[460px] flex-col bg-card border border-border rounded-xl p-5">
+        <div className="salon-surface flex h-full min-h-[460px] flex-col p-5">
           <div className="mb-4 space-y-3">
             <div>
               <h3 className="text-base font-semibold text-foreground">Movimento do período</h3>
@@ -646,8 +651,8 @@ export function OverviewSection() {
                   labelFormatter={(label) => formatShortDate(String(label))}
                 />
                 {chartDay && chartWindow.found ? <ReferenceLine x={chartDay} stroke="var(--primary)" strokeDasharray="4 4" /> : null}
-                <Area type="monotone" dataKey="faturamento" name="Faturamento" stroke="var(--chart-1)" strokeWidth={2} fill="url(#revenueFill)" dot={<ChartDayDot fill="var(--chart-1)" onPick={showChartPayments} />} activeDot={<ChartDayDot fill="var(--chart-1)" onPick={showChartPayments} />} />
-                <Area type="monotone" dataKey="gastos" name="Gastos" stroke="var(--chart-3)" strokeWidth={2} fill="url(#expenseFill)" dot={<ChartDayDot fill="var(--chart-3)" onPick={showChartPayments} />} activeDot={<ChartDayDot fill="var(--chart-3)" onPick={showChartPayments} />} />
+                <Area type="monotone" dataKey="faturamento" name="Faturamento" stroke="var(--chart-1)" strokeWidth={2} fill="url(#revenueFill)" isAnimationActive={chartMotion} animationDuration={280} dot={<ChartDayDot fill="var(--chart-1)" onPick={showChartPayments} />} activeDot={<ChartDayDot fill="var(--chart-1)" onPick={showChartPayments} />} />
+                <Area type="monotone" dataKey="gastos" name="Gastos" stroke="var(--chart-3)" strokeWidth={2} fill="url(#expenseFill)" isAnimationActive={chartMotion} animationDuration={280} dot={<ChartDayDot fill="var(--chart-3)" onPick={showChartPayments} />} activeDot={<ChartDayDot fill="var(--chart-3)" onPick={showChartPayments} />} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -664,7 +669,7 @@ export function OverviewSection() {
         />
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="salon-surface flex items-center justify-between gap-3 px-4 py-3">
         <div>
           <p className="text-sm font-semibold text-foreground">Financeiro</p>
           <p className="text-xs text-muted-foreground">Lançamentos do estabelecimento. Os totais daqui usam a mesma conta.</p>
@@ -675,7 +680,7 @@ export function OverviewSection() {
         </Button>
       </div>
 
-      <div className="bg-card border border-border rounded-xl">
+      <div className="salon-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <h3 className="text-base font-semibold text-foreground">Últimos pagamentos</h3>

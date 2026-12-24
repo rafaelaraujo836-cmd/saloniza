@@ -10,6 +10,6 @@ describe("backup skip", () => {
     })
     assert.equal(result.status, 1)
     assert.match(result.stderr, /não autorizado/)
-    assert.doesNotMatch(result.stderr + result.stdout, /concluíd/i)
+    assert.doesNotMatch(result.stderr + result.stdout, /backup ok|concluíd/i)
   })
 })

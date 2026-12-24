@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Como o Saloniza trata os dados da conta do salão e os dados das clientes cadastradas pelo salão.",
 }
 
-const updated = "16 de dezembro de 2026"
+const updated = "23 de dezembro de 2026"
 
 export default function PrivacyPage() {
   return (
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
               <li>Criar a conta, operar a agenda, o caixa e o link da cliente: execução do contrato.</li>
               <li>Cobrar a assinatura e guardar o histórico dessa cobrança: execução do contrato e obrigação legal.</li>
               <li>Enviar e-mail para confirmar a conta, trocar a senha ou avisar uma mudança de e-mail: execução do contrato. A senha só muda para quem abre o link enviado ao próprio e-mail.</li>
-              <li>Entrar com o Google, e a opção “Lembrar neste computador”: o ato de quem marca ou clica. “Lembrar neste computador” grava o e-mail e a senha só naquele navegador, para preencher o próximo login. Dá para apagar em “Esquecer”, na própria tela de entrada.</li>
+              <li>Entrar com o Google, e a opção “Lembrar neste computador”: o ato de quem marca ou clica. “Lembrar neste computador” grava só o e-mail naquele navegador, para preencher o próximo login. A senha não fica guardada. Se uma versão antiga tiver salvo senha, o próximo acesso a remove. Dá para apagar o e-mail em “Esquecer”, na própria tela de entrada.</li>
               <li>Impedir que uma conta entre na agenda de outro salão, e registrar a sessão de acesso: legítimo interesse de segurança.</li>
               <li>Enviar a confirmação no WhatsApp: só quando o salão liga essa função e configura o próprio número. A mensagem pode levar nome, serviço, data, horário, valor e profissional.</li>
             </ul>
@@ -114,7 +114,7 @@ export default function PrivacyPage() {
             <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
               <li>Um cookie de sessão, para saber quem está conectado.</li>
               <li>A escolha do tema claro ou escuro, neste navegador.</li>
-              <li>Se você marcar “Lembrar neste computador” no login do salão, o e-mail e a senha ficam guardados só neste navegador.</li>
+              <li>Se você marcar “Lembrar neste computador” no login do salão, só o e-mail fica guardado neste navegador. A senha não é armazenada.</li>
               <li>O acesso do administrador fica em um cookie que o navegador não consegue ler. Ele expira após 15 minutos sem uso e, no máximo, em 8 horas. Sair ou trocar a senha encerra a sessão.</li>
             </ul>
           </section>
@@ -128,7 +128,7 @@ export default function PrivacyPage() {
               <li>Anonimização, bloqueio ou eliminação de dado desnecessário ou tratado fora desta política.</li>
               <li>Informação sobre com quem os dados foram compartilhados.</li>
               <li>Eliminação dos dados tratados com consentimento, quando a lei permitir.</li>
-              <li>Revogação do consentimento. Entrar com o Google ou lembrar a senha neste computador pode ser desfeito. Desfazer não apaga sozinho o que o salão já registrou na agenda.</li>
+              <li>Revogação do consentimento. Entrar com o Google ou lembrar o e-mail neste computador pode ser desfeito. Desfazer não apaga sozinho o que o salão já registrou na agenda.</li>
             </ul>
             <p>
               Cliente de um salão: o primeiro pedido é ao salão, porque ele é quem decide o cadastro. Dona ou dono da conta: o pedido é ao Saloniza, enviado a partir do e-mail da própria conta. Podemos pedir uma confirmação de que a mensagem saiu mesmo daquela pessoa, para não entregar dado de um salão a quem não é o titular.

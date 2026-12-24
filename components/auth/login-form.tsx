@@ -270,7 +270,7 @@ export function LoginForm({ initialMode = "login", offer, requested }: { initial
         ) : null}
 
         {mode === "mfa" ? (
-          <form onSubmit={onMfa} className="space-y-4">
+          <form method="post" onSubmit={onMfa} className="space-y-4">
             <p className="text-sm text-muted-foreground">Digite o código do aplicativo para abrir o salão.</p>
             <div className="space-y-2">
               <Label htmlFor="salon-mfa">Código de 6 dígitos</Label>
@@ -284,7 +284,7 @@ export function LoginForm({ initialMode = "login", offer, requested }: { initial
               Se esse e-mail tiver uma conta com senha, enviamos um link. A senha só muda depois que você abrir essa mensagem.
             </p>
           ) : (
-            <form onSubmit={onRecover} className="space-y-4">
+            <form method="post" onSubmit={onRecover} className="space-y-4">
               <p className="text-sm text-muted-foreground">
                 Enviaremos um link para o seu e-mail. Sem abrir esse link, ninguém troca a senha.
               </p>
@@ -316,7 +316,7 @@ export function LoginForm({ initialMode = "login", offer, requested }: { initial
           <div className="h-px flex-1 bg-border" />
         </div> : null}
 
-        {mode === "login" || mode === "signup" ? <form onSubmit={onSubmit} className="space-y-4" autoComplete="on">
+        {mode === "login" || mode === "signup" ? <form method="post" onSubmit={onSubmit} className="space-y-4" autoComplete="on">
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <div className="relative">

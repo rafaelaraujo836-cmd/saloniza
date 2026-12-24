@@ -415,10 +415,47 @@ main button[disabled] { cursor: not-allowed; }
 main table tbody tr:hover { background: color-mix(in srgb, var(--primary) 4%, transparent); }
 .subscription-glass-card { max-width: none; border-radius: 1.25rem; box-shadow: none; }
 .offer-card { transition: border-color .16s, box-shadow .16s, transform .16s; }
-.depth-card { position: absolute; inset: 12% 8% auto; height: 72%; border-radius: 1.25rem; border: 1px solid var(--border); background: var(--card); }
-.depth-card-left { transform: perspective(900px) rotateY(8deg) translateX(-7%) scale(.92); opacity: .45; }
-.depth-card-right { transform: perspective(900px) rotateY(-8deg) translateX(7%) scale(.92); opacity: .45; }
+.salon-surface {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent), 0 12px 28px rgb(0 0 0 / .05);
+}
+.salon-page-title { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.03em; }
+.salon-page-lead { margin-top: .35rem; max-width: 42rem; font-size: .9rem; line-height: 1.5; color: var(--muted-foreground); }
+main :is(article, section, form, div).bg-card.border,
+main :is(article, section, form).rounded-xl.border {
+  border-radius: 1rem;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent), 0 12px 28px rgb(0 0 0 / .05);
+}
+main table thead { background: color-mix(in srgb, var(--secondary) 55%, transparent); }
+main table tbody tr { transition: background-color .16s ease; }
+.salon-skeleton {
+  border-radius: .85rem;
+  background: linear-gradient(90deg, var(--muted) 0%, color-mix(in srgb, var(--secondary) 80%, var(--muted)) 50%, var(--muted) 100%);
+  background-size: 200% 100%;
+}
+.salon-remove { transition: opacity .18s ease, transform .18s ease, max-height .18s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .salon-skeleton { animation: salon-shimmer 1.2s ease-in-out infinite; }
+  @keyframes salon-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+}
+.depth-stage { perspective: 1400px; overflow: visible; }
+.depth-card { position: absolute; top: 8%; height: 82%; width: 72%; overflow: hidden; border-radius: 1.25rem; border: 1px solid var(--border); background: var(--card); pointer-events: none; box-shadow: 0 18px 40px rgb(0 0 0 / .08); }
+.depth-card-left { left: 0; transform: rotateY(16deg) translateX(-6%) scale(.9); opacity: .55; }
+.depth-card-right { right: 0; transform: rotateY(-16deg) translateX(6%) scale(.9); opacity: .55; }
+.depth-slide { position: relative; z-index: 10; max-width: 46rem; margin-inline: auto; transition: transform .22s ease, opacity .22s ease; }
 @media (max-width: 48rem) { .depth-card { display: none; } }
+.success-check circle { stroke-dasharray: 64; stroke-dashoffset: 64; }
+.success-check path { stroke-dasharray: 18; stroke-dashoffset: 18; }
+@media (prefers-reduced-motion: no-preference) {
+  .success-check circle { animation: salon-draw .28s ease-out forwards; }
+  .success-check path { animation: salon-draw .22s .12s ease-out forwards; }
+  @keyframes salon-draw { to { stroke-dashoffset: 0; } }
+}
+.swipe-row { touch-action: pan-y; }
+button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button:active, [data-slot="button"]:active { transform: scale(.985); }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
   ::view-transition-new(root) { animation-name: salon-theme-reveal; }

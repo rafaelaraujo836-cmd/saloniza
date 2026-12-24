@@ -227,7 +227,7 @@ export function StaffPortal({ slug }: { slug: string }) {
           </div>
         </header>
         <main className="mx-auto max-w-3xl p-4 sm:p-6">
-          <section className="rounded-xl border border-border bg-card p-5">
+          <section className="salon-surface p-5">
             <h2 className="text-base font-semibold">A assinatura do salão precisa ser regularizada</h2>
             <p className="mt-2 text-sm text-muted-foreground">A agenda fica disponível de novo quando o estabelecimento concluir a assinatura. Quem administra a conta faz isso em Assinatura.</p>
           </section>
@@ -252,7 +252,7 @@ export function StaffPortal({ slug }: { slug: string }) {
           </div>
         </header>
         <main className="area-enter mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-          <section className="rounded-xl border border-border bg-card p-5">
+          <section className="salon-surface p-5">
             <h2 className="text-base font-semibold">Minha agenda</h2>
             <p className="mt-1 text-sm text-muted-foreground">Confira seus próximos horários e os contatos liberados pelo estabelecimento.</p>
             <div className="mt-3 space-y-2">
@@ -284,7 +284,7 @@ export function StaffPortal({ slug }: { slug: string }) {
           </section>
           <details><summary className="cursor-pointer text-sm">Segurança da conta</summary><OwnerSecurityCard /></details>
           {board.role === "apprentice" ? null : (
-          <section className="rounded-xl border border-border bg-card p-5">
+          <section className="salon-surface p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-semibold">Minhas comissões</h2>
               <span className="text-sm font-semibold"><CurrencyValue amount={total} /></span>
@@ -328,7 +328,7 @@ export function StaffPortal({ slug }: { slug: string }) {
         recoverySent ? (
           <p className="text-sm text-muted-foreground">Se esse e-mail tiver uma conta com senha, enviamos um link. A senha só muda depois que você abrir essa mensagem.</p>
         ) : (
-          <form onSubmit={onRecover} className="space-y-4">
+          <form method="post" onSubmit={onRecover} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="staff-recovery">E-mail</Label>
               <Input id="staff-recovery" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -342,7 +342,7 @@ export function StaffPortal({ slug }: { slug: string }) {
             <GoogleMark />
             {googlePending ? "Abrindo o Google..." : "Continuar com o Google"}
           </Button>
-          <form onSubmit={onSubmit} className="space-y-4">
+          <form method="post" onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="staff-email">E-mail</Label>
               <Input id="staff-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -377,7 +377,7 @@ export function StaffPortal({ slug }: { slug: string }) {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
-      <div className="w-full max-w-md space-y-5 rounded-xl border border-border bg-card p-5 sm:p-8">{children}</div>
+      <div className="salon-surface w-full max-w-md space-y-5 p-5 sm:p-8">{children}</div>
     </div>
   )
 }
@@ -405,7 +405,7 @@ function StaffDesk() {
   const [note, setNote] = useState("")
 
   return (
-    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+    <section className="salon-surface space-y-4 p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold">Presença</h2>
         <Button

@@ -46,7 +46,7 @@ export function ProductsSection() {
         </Button>
       </div>
       {visible.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-8 text-sm text-muted-foreground">
+        <div className="salon-surface p-8 text-sm text-muted-foreground">
           {query ? `Nenhum produto encontrado para “${search.trim()}”.` : "Nenhum produto cadastrado."}
         </div>
       ) : (
@@ -58,7 +58,7 @@ export function ProductsSection() {
             return (
               <div
                 key={product.id}
-                className="bg-card border border-border rounded-xl p-4"
+                className="salon-surface p-4"
               >
                 <button
                   type="button"
