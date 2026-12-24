@@ -33,6 +33,7 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 - Computador: Node 24.14.0, npm 11.9.0, Git 2.56.0, GitHub CLI 2.106.1. Cerca de 49 GB livres em C:, 772 GB em D:, 646 GB em E:. Repositório cerca de 1,6 GB.
 - Auditoria posterior: `20261216020000` restringia leitura pública de `clients` e `before-after`; `20261216030000` reabriu o bucket `salon-media` inteiro. A vitrine autorizada copia antes/depois de volta para esse bucket, então fechar a pasta pública quebraria a publicação. A contenção correta continua sendo mover o arquivo interno para `salon-private`. No laboratório, `salon-media` está vazio e os 3 arquivos fictícios estão em `salon-private`.
 - `asaas_apply_notice` e `asaas_save_pending` seguem executáveis pela chave anônima e dependem do token do webhook. `staff_portal_intro` revela nome do profissional e do salão a quem conhece o slug. Ícones dos três PWAs existem. Termos não repetem o bloco de razão social e CNPJ que privacidade e cookies ainda marcam como pendente. Restos de Sala Virtual ficam no banco e em rótulos internos, sem tela no menu.
+- O bucket `backup-lab` existe no laboratório e está privado. Ele não é criado pelas migrações SQL; ficou só no projeto isolado, nos testes e neste registro.
 
 ## O que não foi feito
 
