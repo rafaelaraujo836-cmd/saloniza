@@ -4,7 +4,7 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 
 ## Estado recuperado
 
-- Branch local e remota: `seguranca-lancamento`. No início desta execução o SHA era `2704953`.
+- Branch local e remota: `seguranca-lancamento`. No início desta execução o SHA era `2704953`. O commit operacional desta etapa é `1c85df0`.
 - `origin/main` permanece em `8fa10a3`.
 - Trabalho do Codex preservado: workflows de backup, `docs/PRONTIDAO-OPERACIONAL.md` e `scripts/backup/authorize-lab-drive.mjs`.
 - Laboratório: `saloniza-testes` / `pmxinsxnkjampxotsiek`. Produção: `lwtmajevcszsnhirowkx`, somente leitura.
@@ -19,7 +19,7 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 | Segurança das contas | parcial | Google 2FA ativo. GitHub 2FA inativo. Demais painéis pediram login nesta sessão. |
 | Monitoramento | parcial | Saúde local e Preview comprovados. Workflows ainda fora da `main`. |
 | Inspeção de produção | concluída em leitura | Migrações de lançamento ausentes, bucket privado ausente, cobrança obrigatória desligada. |
-| Commit e push | em andamento | Somente ajustes operacionais revisados. |
+| Commit e push | concluído | `1c85df0` enviado para `seguranca-lancamento`. `main` permanece em `8fa10a3`. |
 
 ## Evidências desta execução
 
