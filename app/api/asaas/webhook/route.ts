@@ -5,6 +5,7 @@ import { applyAsaasNotice } from "@/lib/asaas-billing"
 import { createClient } from "@supabase/supabase-js"
 import { PREVIEW_PRODUCTION_DATABASE_MESSAGE, previewPointsAtProduction } from "@/lib/preview-database"
 import { getSupabaseEnv } from "@/lib/supabase/env"
+import { createServiceClient } from "@/lib/supabase/service"
 
 export const dynamic = "force-dynamic"
 
@@ -33,12 +34,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  const supabase = createClient(env.url, env.key, { auth: { persistSession: false, autoRefreshToken: false } })
+  const supabase = createServiceClient() || createClient(env.url, env.key, { auth: { persistSession: false, autoRefreshToken: false } })
   try {
     await applyAsaasNotice(supabase, body)
   } catch (error) {
     const message = error instanceof Error ? error.message : ""
-    if (message.includes("Salão não encontrado")) return NextResponse.json({ ok: true })
+    if (message.includes("Salão não encontrado") || message.includes("Cobrança inválida") || message.includes("Aviso inválido")) {
+      return NextResponse.json({ ok: true })
+    }
     return NextResponse.json({ error: "Não foi possível registrar o pagamento." }, { status: 500 })
   }
   return NextResponse.json({ ok: true })

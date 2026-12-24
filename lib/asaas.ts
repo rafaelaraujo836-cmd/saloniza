@@ -35,6 +35,14 @@ export function asaasReadyMessage() {
   return null
 }
 
+export class AsaasRequestError extends Error {
+  status: number
+  constructor(status: number) {
+    super("O Asaas recusou a solicitação. Confira os dados de cobrança e tente novamente.")
+    this.status = status
+  }
+}
+
 export async function asaasRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
   const { key, base } = asaasConfig()
   if (base !== "https://api-sandbox.asaas.com/v3" && (process.env.VERCEL_ENV !== "production" || base !== "https://api.asaas.com/v3")) {
@@ -52,7 +60,7 @@ export async function asaasRequest<T>(method: string, path: string, body?: unkno
   })
   const payload = (await response.json().catch(() => null)) as { errors?: { description?: string }[] } | null
   if (!response.ok) {
-    throw new Error("O Asaas recusou a solicitação. Confira os dados de cobrança e tente novamente.")
+    throw new AsaasRequestError(response.status)
   }
   return payload as T
 }

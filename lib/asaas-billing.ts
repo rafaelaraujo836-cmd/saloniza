@@ -1,6 +1,6 @@
 import { hasBillingDocument } from "@/lib/checkout-intent"
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { asaasConfig, asaasReadyMessage, asaasRequest, isPaidStatus, paymentRows, type AsaasPayment } from "@/lib/asaas"
+import { AsaasRequestError, asaasConfig, asaasReadyMessage, asaasRequest, isPaidStatus, paymentRows, type AsaasPayment } from "@/lib/asaas"
 import { classifyBillingNotice, type BillingNoticeKind } from "@/lib/billing-guard"
 import { PREVIEW_PRODUCTION_DATABASE_MESSAGE, previewPointsAtProduction } from "@/lib/preview-database"
 import type { SubscriptionPlanId } from "@/lib/subscription-plans"
@@ -53,10 +53,15 @@ function planName(catalog: unknown, plan: SubscriptionPlanId) {
 }
 
 async function loadVerifiedPayment(id: string) {
-  const payload = await asaasRequest<Record<string, unknown>>("GET", `/payments/${id}`)
-  const [payment] = paymentRows({ data: [payload] })
-  if (!payment || payment.id !== id) throw new Error("O Asaas não confirmou essa cobrança.")
-  return payment
+  try {
+    const payload = await asaasRequest<Record<string, unknown>>("GET", `/payments/${id}`)
+    const [payment] = paymentRows({ data: [payload] })
+    if (!payment || payment.id !== id) return null
+    return payment
+  } catch (error) {
+    if (error instanceof AsaasRequestError && (error.status === 404 || error.status === 400)) return null
+    throw error
+  }
 }
 
 async function callNotice(supabase: SupabaseClient, payment: AsaasPayment, kind: Exclude<BillingNoticeKind, "ignore">) {
@@ -354,6 +359,7 @@ export async function applyAsaasNotice(supabase: SupabaseClient, body: unknown) 
   const [claimed] = paymentRows({ data: [payment] })
   if (!claimed) return
   const verified = await loadVerifiedPayment(claimed.id)
+  if (!verified) return
   const kind = classifyBillingNotice(event, verified.status)
   if (kind === "ignore") return
   await callNotice(supabase, verified, kind)
