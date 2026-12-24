@@ -85,13 +85,14 @@ export async function proxy(request: NextRequest) {
   const isLegacyShowcase = request.nextUrl.pathname.startsWith("/v/")
   const isCampaign = request.nextUrl.pathname.startsWith("/r/") || request.nextUrl.pathname.startsWith("/f/")
   const isAsaasWebhook = request.nextUrl.pathname === "/api/asaas/webhook"
+  const isAsaasStatus = request.nextUrl.pathname === "/api/asaas/status"
   const isPwaFile =
     request.nextUrl.pathname === "/sw.js" ||
     request.nextUrl.pathname.endsWith("/sw.js") ||
     request.nextUrl.pathname.startsWith("/pwa/") ||
     request.nextUrl.pathname === "/manifest.webmanifest"
 
-  const isOpen = request.nextUrl.pathname === "/app" || isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isPwaFile || isHealth || isAdminApi || isSeo
+  const isOpen = request.nextUrl.pathname === "/app" || isLanding || isLogin || isPublicBooking || isStaffPortal || isAdmin || isHelp || isAuthCallback || isPasswordReset || isPrivacy || isCookies || isTerms || isLegacyShowcase || isCampaign || isAsaasWebhook || isAsaasStatus || isPwaFile || isHealth || isAdminApi || isSeo
   if (data?.claims || isStaffPortal) supabaseResponse.headers.set("cache-control", "private, no-store")
   if (!data?.claims && !isOpen) {
     const url = request.nextUrl.clone()

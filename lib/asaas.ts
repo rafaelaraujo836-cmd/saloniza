@@ -29,12 +29,17 @@ export function asaasConfig() {
   return { key, webhookToken, base }
 }
 
+export function asaasChargesEnabled() {
+  return process.env.ASAAS_CHARGES_ENABLED === "1"
+}
+
 export function asaasReadyMessage() {
   const { key, webhookToken } = asaasConfig()
   if (!key || !webhookToken) return "Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada."
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return "Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada."
   }
+  if (!asaasChargesEnabled()) return "Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada."
   return null
 }
 
@@ -50,6 +55,9 @@ export async function asaasRequest<T>(method: string, path: string, body?: unkno
   const { key, base } = asaasConfig()
   if (base !== "https://api-sandbox.asaas.com/v3" && (process.env.VERCEL_ENV !== "production" || base !== "https://api.asaas.com/v3")) {
     throw new Error("Destino de pagamento indisponível neste ambiente.")
+  }
+  if (method !== "GET" && !asaasChargesEnabled()) {
+    throw new Error("Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada.")
   }
   const response = await fetch(`${base}${path}`, {
     method,
