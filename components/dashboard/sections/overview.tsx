@@ -240,6 +240,7 @@ export function OverviewSection() {
     productStock,
     search,
     settleAppointmentPayment,
+    salon,
   } = useSalon()
   const [period, setPeriod] = useState<PeriodKind>("month")
   const [from, setFrom] = useState(() => toISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))
@@ -333,7 +334,7 @@ export function OverviewSection() {
         toast.success(`Pagamento confirmado. Comissão de ${formatBRL(result.commissionAmount)} foi para ${result.employeeName}.`)
       } else if (result.employeeName) {
         toast.success(`Pagamento confirmado. Atendida por ${result.employeeName}.`)
-      } else toast.success("Pagamento confirmado. A cliente está em Clientes.")
+      } else toast.success("Pagamento confirmado. O cliente está em Clientes.")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível confirmar.")
     } finally {
@@ -497,6 +498,19 @@ export function OverviewSection() {
   return (
     <div className="space-y-6">
       <SalonBanner />
+      {(services.length === 0 || employees.length === 0 || !salon.booking_slug) ? (
+        <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <h2 className="text-base font-semibold">Primeiros passos</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Cadastre o essencial e compartilhe o link. Você pode fazer isso agora ou depois.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {services.length === 0 ? <Button type="button" variant="outline" size="sm" onClick={() => router.push(sectionHref("services"))}>Cadastrar serviços</Button> : null}
+            {employees.length === 0 ? <Button type="button" variant="outline" size="sm" onClick={() => router.push(sectionHref("people"))}>Cadastrar profissionais</Button> : null}
+            {!salon.booking_slug ? <Button type="button" variant="outline" size="sm" onClick={() => router.push(sectionHref("settings"))}>Gerar link de agendamento</Button> : (
+              <Button type="button" variant="outline" size="sm" onClick={() => router.push(sectionHref("settings"))}>Ver link de agendamento</Button>
+            )}
+          </div>
+        </section>
+      ) : null}
       <PortalShortcuts />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
@@ -681,7 +695,7 @@ export function OverviewSection() {
         <div className="space-y-2 border-t border-border px-5 py-4">
           {ledger.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Nenhum pagamento neste período. Quando o horário da cliente passar, ele aparece aqui para você confirmar.
+              Nenhum pagamento neste período. Quando o horário do cliente passar, ele aparece aqui para você confirmar.
             </p>
           ) : (
             ledgerEntries(ledger)

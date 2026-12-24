@@ -132,7 +132,7 @@ export function DashboardShell({ initialSection }: { initialSection: Section }) 
           if (!row.id || isLocalAppointment(row.id)) return
           void (async () => {
             const { data } = await supabase.from("clients").select("name, phone").eq("id", row.client_id || "").maybeSingle()
-            const clientName = data?.name?.trim() || "Uma cliente"
+            const clientName = data?.name?.trim() || "Um cliente"
             const phone = data?.phone ? maskPhone(data.phone) : "Sem WhatsApp"
             let amount = ""
             if (row.service_id) {

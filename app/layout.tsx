@@ -11,7 +11,16 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jet
 
 export const metadata: Metadata = {
   title: "Saloniza",
-  description: "Gestão do salão de beleza: faturamento, equipe, clientes e serviços",
+  description: "Gestão para salões, barbearias e estética: agenda, equipe, clientes e financeiro.",
+  metadataBase: new URL("https://saloniza.com"),
+  openGraph: {
+    title: "Saloniza",
+    description: "Mais tempo para atender. Menos tempo administrando.",
+    locale: "pt_BR",
+    type: "website",
+    url: "https://saloniza.com",
+  },
+  robots: { index: true, follow: true },
   applicationName: "Saloniza",
   generator: 'v0.app',
   appleWebApp: {

@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import { BrandLogo } from "@/components/brand-logo"
 import { PrivacyLink } from "@/components/legal/privacy-link"
+import { DepthCarousel } from "@/components/marketing/depth-carousel"
 import { PlatformDemo } from "@/components/marketing/platform-demo"
 import { TimeValueCalculator } from "@/components/marketing/time-value-calculator"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -44,18 +45,18 @@ const benefits = [
 
 const primaryFeatures = [
   { icon: CalendarDays, title: "Agenda digital", text: "Veja o dia de cada profissional, com cliente, serviço e horário, sem procurar em conversas." },
-  { icon: Link2, title: "Link exclusivo de agendamento online", text: "A cliente escolhe serviço, profissional e um horário livre. O horário entra na agenda." },
+  { icon: Link2, title: "Link exclusivo de agendamento online", text: "Quem agenda escolhe serviço, profissional e um horário livre. O horário entra na agenda." },
   { icon: Wallet, title: "Gestão financeira", text: "Acompanhe o que entrou, o que saiu e o que sobrou. O financeiro está em todos os planos." },
-  { icon: Users, title: "Gestão de clientes e profissionais", text: "Cadastre a equipe e as clientes e acompanhe o histórico de quem foi atendido." },
+  { icon: Users, title: "Gestão de clientes e profissionais", text: "Cadastre a equipe e os clientes e acompanhe o histórico de quem foi atendido." },
 ]
 
 const secondaryFeatures = [
   { icon: Percent, title: "Controle de comissões", text: "Ao confirmar o pagamento do atendimento, a comissão é calculada conforme a regra da equipe." },
   { icon: Scissors, title: "Serviços e preços", text: "O catálogo, com valor e duração, vale para a agenda e para o link." },
   { icon: Package, title: "Produtos e estoque", text: "Registre a entrada, a venda no balcão e o que saiu do estoque." },
-  { icon: Images, title: "Galeria antes e depois", text: "Guarde as fotos do resultado, ligadas à cliente e ao serviço." },
+  { icon: Images, title: "Galeria antes e depois", text: "Guarde as fotos do resultado, ligadas ao cliente e ao serviço." },
   { icon: MessageCircle, title: "Confirmações e lembretes pelo WhatsApp", text: "Configure confirmações, lembretes de 24 h e 1 h e aviso no horário do atendimento." },
-  { icon: Sheet, title: "Relatórios", text: "Exporte planilhas do financeiro, da agenda, das comissões, das clientes e das vendas." },
+  { icon: Sheet, title: "Relatórios", text: "Exporte planilhas do financeiro, da agenda, das comissões, dos clientes e das vendas." },
 ]
 
 const steps = [
@@ -66,9 +67,9 @@ const steps = [
 
 
 const faqs = [
-  { q: "Preciso entender de tecnologia para utilizar a Saloniza?", a: "Não. A conta é criada com e-mail e senha, ou com Google. O painel está em português, e a cliente agenda pelo link do estabelecimento." },
+  { q: "Preciso entender de tecnologia para utilizar a Saloniza?", a: "Não. A conta é criada com e-mail e senha, ou com Google. O painel está em português, e o agendamento acontece pelo link do estabelecimento." },
   { q: "A Saloniza serve para salões, barbearias e profissionais da estética?", a: "Sim. Ela organiza agenda, equipe, clientes, serviços e financeiro de estabelecimentos que atendem com horário marcado." },
-  { q: "Meus clientes conseguem agendar pela internet?", a: "Sim. Cada estabelecimento tem um link exclusivo. A cliente escolhe o serviço, a profissional e um horário livre, e o horário entra na agenda." },
+  { q: "Meus clientes conseguem agendar pela internet?", a: "Sim. Cada estabelecimento tem um link exclusivo. Quem agenda escolhe o serviço, o profissional e um horário livre, e o horário entra na agenda." },
   { q: "Como funciona a integração com o WhatsApp?", a: "Use a API do seu WhatsApp Business com modelos aprovados. Ative a confirmação, os lembretes de 24 h e 1 h e o aviso no horário, respeitando as preferências de cada cliente. Não inclui chatbot." },
   { q: "Qual a diferença entre os planos?", a: "" },
   { q: "Como funciona a contratação e o cancelamento?", a: "Experimente os recursos Business por 7 dias grátis a partir do cadastro do seu primeiro estabelecimento. Não há cobrança nesse período. Apagar o estabelecimento e criar outro não recomeça esse prazo. Depois, a cobrança é mensal, pela Asaas, com Pix, boleto ou cartão, e só começa se você escolher um plano. O plano vale depois que o pagamento é confirmado. Em Assinatura, o cancelamento interrompe a cobrança e os dados do estabelecimento continuam salvos." },
@@ -105,6 +106,9 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
             <Button variant="ghost" className="hidden sm:inline-flex" asChild>
               <Link href="/login">Entrar</Link>
             </Button>
+            <Button variant="ghost" className="sm:hidden" asChild>
+              <Link href="/login">Entrar</Link>
+            </Button>
             <Button className="hidden sm:inline-flex" asChild>
               <Link href="/login?criar=1">Começar agora</Link>
             </Button>
@@ -137,7 +141,7 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
       </header>
 
       <main>
-        <section className="relative overflow-hidden">
+        <section className="relative overflow-x-clip">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--primary)_28%,transparent),transparent_58%)]" />
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-14">
             <div>
@@ -202,25 +206,12 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
                 )
               })}
             </div>
-            <ul className="mt-10 divide-y divide-border border-y border-border">
-              {secondaryFeatures.map((feature) => {
-                const Icon = feature.icon
-                return (
-                  <li key={feature.title} className="flex gap-4 py-4">
-                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                    <div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <h3 className="font-semibold">{feature.title}</h3>
-                      </div>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{feature.text}</p>
-                    </div>
-                  </li>
-                )
-              })}
+            <ul className="mt-8 flex flex-wrap gap-2">
+              {secondaryFeatures.map((feature) => (
+                <li key={feature.title} className="rounded-full border border-border bg-background px-3 py-1.5 text-sm">{feature.title}</li>
+              ))}
             </ul>
-            <div className="mt-12">
-              <PlatformDemo />
-            </div>
+            <DepthCarousel />
           </div>
         </section>
 
@@ -252,7 +243,7 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
                   key={plan.id}
                   className={cn(
                     "offer-card relative flex flex-col rounded-2xl border bg-background p-6 lg:row-span-6 lg:grid lg:grid-rows-subgrid lg:gap-y-0",
-                    plan.highlighted ? "border-primary" : "border-border",
+                    plan.highlighted ? "border-primary shadow-[0_10px_30px_-22px_var(--primary)] lg:-translate-y-1" : "border-border",
                   )}
                 >
                   {plan.highlighted ? <p className="absolute -top-3 left-5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Recomendado</p> : null}
@@ -343,6 +334,7 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
             <Link href="/login" className="text-muted-foreground hover:text-foreground">Entrar</Link>
             <Link href="/login?criar=1" className="text-muted-foreground hover:text-foreground">Começar agora</Link>
             <Link href="/termos" className="text-muted-foreground hover:text-foreground">Termos de uso</Link>
+            <Link href="/cookies" className="text-muted-foreground hover:text-foreground">Cookies</Link>
             <PrivacyLink />
           </div>
         </div>

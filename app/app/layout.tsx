@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 
 export const metadata: Metadata = {
   title: "Saloniza",
+  robots: { index: false, follow: false },
   applicationName: "Saloniza",
   manifest: "/pwa/salon.webmanifest",
   appleWebApp: { capable: true, title: "Saloniza", statusBarStyle: "black-translucent" },

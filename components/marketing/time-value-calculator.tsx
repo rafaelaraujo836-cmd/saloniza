@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { formatBRL } from "@/lib/format"
+import { CurrencyValue } from "@/components/currency-value"
 
 function readNumber(value: string) {
   const parsed = Number(value.replace(",", "."))
@@ -36,11 +36,11 @@ export function TimeValueCalculator() {
         <div aria-live="polite" className="flex flex-col justify-center gap-6 border-t border-border bg-secondary/40 p-5 sm:p-7 lg:border-t-0 lg:border-l">
           <div>
             <p className="text-sm text-muted-foreground">Horas dedicadas à administração por mês</p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight">{formatHours(result.monthHours)} h</p>
+            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatHours(result.monthHours)} h</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Valor produtivo potencial</p>
-            <p className="mt-1 break-words text-3xl font-semibold tracking-tight text-primary tabular-nums sm:text-4xl">{formatBRL(result.monthValue)}</p>
+            <p className="mt-1 break-words text-3xl font-semibold tracking-tight text-primary sm:text-4xl"><CurrencyValue amount={result.monthValue} /></p>
           </div>
         </div>
       </div>

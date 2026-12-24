@@ -50,7 +50,7 @@ export function SalonSetupDialog({ onOpenSettings }: { onOpenSettings?: () => vo
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (!name.trim()) {
-      toast.error("Informe o nome do seu salão.")
+      toast.error("Informe o nome do estabelecimento.")
       return
     }
     setPending(true)
@@ -65,7 +65,7 @@ export function SalonSetupDialog({ onOpenSettings }: { onOpenSettings?: () => vo
         file,
         removePhoto && !file,
       )
-      toast.success("Salão configurado")
+      toast.success("Estabelecimento configurado")
       markDone()
       setOpen(false)
     } catch (error) {
@@ -80,8 +80,8 @@ export function SalonSetupDialog({ onOpenSettings }: { onOpenSettings?: () => vo
       <DialogContent className="sm:max-w-md">
         <form onSubmit={onSubmit}>
           <DialogHeader>
-            <DialogTitle>Configure seu salão</DialogTitle>
-            <p className="text-sm text-muted-foreground pt-1">Esse nome e a foto aparecem no menu lateral do seu salão.</p>
+            <DialogTitle>Configure seu estabelecimento</DialogTitle>
+            <p className="text-sm text-muted-foreground pt-1">O nome e a foto aparecem no painel e no link de agendamento. Depois, cadastre serviços, profissionais e compartilhe o link.</p>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -97,12 +97,12 @@ export function SalonSetupDialog({ onOpenSettings }: { onOpenSettings?: () => vo
             />
 
             <div className="space-y-2">
-              <Label htmlFor="setup-salon-name">Nome do salão</Label>
+              <Label htmlFor="setup-salon-name">Nome do estabelecimento</Label>
               <Input
                 id="setup-salon-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Salão da Ruth, Studio Bella..."
+                placeholder="Studio Aurora, Barbearia Central..."
                 required
               />
             </div>

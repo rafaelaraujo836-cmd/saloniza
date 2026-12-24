@@ -29,11 +29,17 @@ export function ThemeToggle({
 
   function toggle() {
     const next: SalonTheme = document.documentElement.classList.contains("light") ? "dark" : "light"
-    applyTheme(next)
-    if (persist === "account") rememberAccountTheme(next)
-    if (persist === "admin") rememberAdminTheme(next)
-    setLight(next === "light")
-    onPersist?.(next)
+    const apply = () => {
+      applyTheme(next)
+      if (persist === "account") rememberAccountTheme(next)
+      if (persist === "admin") rememberAdminTheme(next)
+      setLight(next === "light")
+      onPersist?.(next)
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const doc = document as Document & { startViewTransition?: (update: () => void) => void }
+    if (!reduce && doc.startViewTransition) doc.startViewTransition(apply)
+    else apply()
   }
 
   return (

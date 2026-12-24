@@ -59,13 +59,38 @@ const tabs: { id: Panel; label: string }[] = [
   { id: "booking", label: "Link de agendamento" },
 ]
 
-export function PlatformDemo({ variant = "tour" }: { variant?: "hero" | "tour" }) {
-  const [panel, setPanel] = useState<Panel>("overview")
+export function PlatformDemo({ variant = "tour", initialPanel = "overview", hideTabs = false }: { variant?: "hero" | "tour"; initialPanel?: Panel; hideTabs?: boolean }) {
+  const [panel, setPanel] = useState<Panel>(initialPanel)
   const active = variant === "hero" ? "overview" : panel
+
+  if (variant === "hero") {
+    return (
+      <div className="relative mx-auto w-full">
+        <DemoFrame panel="overview" compact />
+        <div className="mt-4 w-[11rem] overflow-hidden rounded-[1.4rem] border border-border bg-background shadow-[0_18px_40px_-24px_rgb(0_0_0_/_0.45)] sm:absolute sm:-bottom-4 sm:right-3 sm:mt-0">
+          <div className="flex justify-center bg-card py-1.5">
+            <span className="h-1 w-10 rounded-full bg-border" />
+          </div>
+          <div className="max-h-56 overflow-hidden px-2 pb-3">
+            <p className="px-1 text-[10px] font-semibold text-primary">Agendamento</p>
+            <p className="px-1 text-xs font-semibold">{SALON}</p>
+            <ul className="mt-2 space-y-1.5">
+              {appointments.slice(0, 3).map((item) => (
+                <li key={item.id} className="rounded-lg bg-secondary/70 px-2 py-1.5">
+                  <p className="truncate text-[11px] font-medium">{item.time} · {item.service}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">{item.client}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <figure className="mx-auto w-full">
-      {variant === "tour" ? (
+      {variant === "tour" && !hideTabs ? (
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Demonstração da plataforma">
           {tabs.map((tab) => (
             <button
@@ -83,50 +108,64 @@ export function PlatformDemo({ variant = "tour" }: { variant?: "hero" | "tour" }
           ))}
         </div>
       ) : null}
-      <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-[0_30px_80px_-40px_var(--primary)]">
-        <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-primary/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-warning/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-success/80" />
-          <span className="ml-2 truncate text-xs text-muted-foreground">Painel · {SALON}</span>
-        </div>
-        <div className={cn("grid", variant === "hero" ? "grid-cols-1 sm:grid-cols-[8rem_minmax(0,1fr)]" : "grid-cols-[6.75rem_minmax(0,1fr)] sm:grid-cols-[10.5rem_minmax(0,1fr)]")}>
-          <aside className={cn("border-r border-sidebar-border bg-sidebar p-2 sm:p-3", variant === "hero" && "hidden sm:block")}>
-            <p className="truncate px-2 pb-3 text-xs font-semibold text-sidebar-foreground sm:text-sm">{SALON}</p>
-            <ul className="space-y-1">
-              {menu.map((item) => {
-                const Icon = item.icon
-                const on = active === item.id
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      disabled={variant === "hero"}
-                      onClick={() => setPanel(item.id)}
-                      className={cn(
-                        "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs",
-                        on ? "bg-sidebar-accent font-medium text-sidebar-foreground" : "text-muted-foreground",
-                        variant === "hero" && "pointer-events-none",
-                      )}
-                    >
-                      <Icon className={cn("h-3.5 w-3.5 shrink-0", on && "text-accent")} />
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </aside>
-          <div key={active} className={cn("min-w-0 bg-background", variant === "tour" && "demo-enter", variant === "tour" && "max-h-[40rem] overflow-y-auto")}>
-            {active === "overview" ? <OverviewPanel compact={variant === "hero"} /> : null}
-            {active === "schedule" ? <SchedulePanel /> : null}
-            {active === "finance" ? <FinancePanel /> : null}
-            {active === "booking" ? <BookingPanel /> : null}
-          </div>
-        </div>
-      </div>
+      <DemoFrame panel={active} compact={false} onPanel={setPanel} />
       <figcaption className="mt-3 text-center text-xs text-muted-foreground">Demonstração da plataforma com dados ilustrativos.</figcaption>
     </figure>
+  )
+}
+
+function DemoFrame({
+  panel,
+  compact,
+  onPanel,
+}: {
+  panel: Panel
+  compact: boolean
+  onPanel?: (panel: Panel) => void
+}) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-[0_24px_60px_-36px_var(--primary)]">
+      <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
+        <span className="h-2.5 w-2.5 rounded-full bg-primary/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-warning/80" />
+        <span className="h-2.5 w-2.5 rounded-full bg-success/80" />
+        <span className="ml-2 truncate text-xs text-muted-foreground">Painel · {SALON}</span>
+      </div>
+      <div className={cn("grid", compact ? "grid-cols-1 sm:grid-cols-[8rem_minmax(0,1fr)]" : "grid-cols-[6.75rem_minmax(0,1fr)] sm:grid-cols-[10.5rem_minmax(0,1fr)]")}>
+        <aside className={cn("border-r border-sidebar-border bg-sidebar p-2 sm:p-3", compact && "hidden sm:block")}>
+          <p className="truncate px-2 pb-3 text-xs font-semibold text-sidebar-foreground sm:text-sm">{SALON}</p>
+          <ul className="space-y-1">
+            {menu.map((item) => {
+              const Icon = item.icon
+              const on = panel === item.id
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    disabled={!onPanel}
+                    onClick={() => onPanel?.(item.id)}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs",
+                      on ? "bg-sidebar-accent font-medium text-sidebar-foreground" : "text-muted-foreground",
+                      !onPanel && "pointer-events-none",
+                    )}
+                  >
+                    <Icon className={cn("h-3.5 w-3.5 shrink-0", on && "text-accent")} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </aside>
+        <div key={panel} className={cn("min-w-0 bg-background", !compact && "demo-enter max-h-[40rem] overflow-y-auto")}>
+          {panel === "overview" ? <OverviewPanel compact={compact} /> : null}
+          {panel === "schedule" ? <SchedulePanel /> : null}
+          {panel === "finance" ? <FinancePanel /> : null}
+          {panel === "booking" ? <BookingPanel /> : null}
+        </div>
+      </div>
+    </div>
   )
 }
 

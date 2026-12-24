@@ -180,9 +180,9 @@ function ServiceDialog({
             />
           </div>
           <fieldset className="space-y-2 rounded-lg border border-border p-3">
-            <legend className="px-1 text-sm font-medium text-foreground">Funcionárias</legend>
+            <legend className="px-1 text-sm font-medium text-foreground">Profissionais</legend>
             {employees.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma funcionária cadastrada.</p>
+              <p className="text-sm text-muted-foreground">Nenhum profissional cadastrado.</p>
             ) : (
               employees.map((employee) => (
                 <label key={employee.id} className="flex items-center gap-2 text-sm text-foreground">

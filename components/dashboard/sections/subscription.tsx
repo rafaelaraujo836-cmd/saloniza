@@ -123,7 +123,7 @@ export function SubscriptionSection() {
     <div className="space-y-8">
       <header className="subscription-glass-panel max-w-2xl space-y-2">
         <p className="text-sm font-medium text-primary">Assinatura</p>
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Planos para o seu salão</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">Planos para o seu estabelecimento</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Escolha um plano mensal. Pague por Pix, boleto ou cartão no Asaas. A mudança entra em vigor após a confirmação do pagamento.
         </p>

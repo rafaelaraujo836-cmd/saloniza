@@ -97,7 +97,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
               }}
             >
               <Plus className="w-4 h-4" />
-              {tab === "employees" ? "Nova profissional" : "Nova cliente"}
+              {tab === "employees" ? "Novo profissional" : "Novo cliente"}
             </Button>
           </div>
         </div>

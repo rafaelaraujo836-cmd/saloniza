@@ -25,11 +25,11 @@ export function MetricCard({
 }: MetricCardProps) {
   return (
     <div
-      className="group relative bg-card border border-border rounded-xl p-5 hover:border-accent/50 transition-all duration-300 overflow-hidden animate-in fade-in slide-in-from-bottom-1"
+      className="group relative bg-card border border-border rounded-xl p-5 hover:-translate-y-0.5 hover:border-accent/50 transition-all duration-200 overflow-hidden animate-in fade-in slide-in-from-bottom-1"
       style={{ animationDelay: `${delay * 40}ms`, animationFillMode: "both" }}
     >
       {/* Subtle gradient on hover */}
-      <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
 
       <div className="relative">
         <div className="flex items-start justify-between mb-3">

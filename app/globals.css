@@ -415,6 +415,15 @@ main button[disabled] { cursor: not-allowed; }
 main table tbody tr:hover { background: color-mix(in srgb, var(--primary) 4%, transparent); }
 .subscription-glass-card { max-width: none; border-radius: 1.25rem; box-shadow: none; }
 .offer-card { transition: border-color .16s, box-shadow .16s, transform .16s; }
+.depth-card { position: absolute; inset: 12% 8% auto; height: 72%; border-radius: 1.25rem; border: 1px solid var(--border); background: var(--card); }
+.depth-card-left { transform: perspective(900px) rotateY(8deg) translateX(-7%) scale(.92); opacity: .45; }
+.depth-card-right { transform: perspective(900px) rotateY(-8deg) translateX(7%) scale(.92); opacity: .45; }
+@media (max-width: 48rem) { .depth-card { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+  ::view-transition-new(root) { animation-name: salon-theme-reveal; }
+  @keyframes salon-theme-reveal { from { clip-path: circle(0 at 100% 0); } to { clip-path: circle(150% at 100% 0); } }
+}
 @media (prefers-reduced-motion: no-preference) {
   .area-enter { animation: salon-enter .18s ease-out both; }
   .demo-enter { animation: demo-focus .25s ease-out both; transform-origin: 50% 30%; }

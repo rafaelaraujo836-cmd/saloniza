@@ -2,7 +2,7 @@
   "id": "/app",
   "name": "Saloniza",
   "short_name": "Saloniza",
-  "description": "Gestão do salão de beleza",
+  "description": "Gestão para salões, barbearias e estética",
   "start_url": "/app",
   "scope": "/app",
   "display": "standalone",
