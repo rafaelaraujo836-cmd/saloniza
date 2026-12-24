@@ -8,6 +8,10 @@ const tables = [
   ["before_after_cases", ["before_photo_url", "after_photo_url"], true],
   ["products", ["photo_url"], true],
 ]
+const orphanBeforeAfter = [
+  "1a982cde-1b2c-4714-b754-13dd5bbb3af8/before-after/53791929-9e48-4b9c-9e7c-d1b78fb33d86.jpg",
+  "1a982cde-1b2c-4714-b754-13dd5bbb3af8/before-after/6443f357-fe30-491b-83ac-c10e658bbb3a.jpg",
+]
 
 function fail(message) {
   console.error(message)
@@ -113,6 +117,30 @@ let removed = 0
 let pendingPublic = 0
 let pendingPrivate = 0
 
+async function orphanReferenced(path) {
+  const { data, error } = await supabase.from("before_after_cases").select("before_photo_url, after_photo_url")
+  if (error) fail("Falha ao consultar before_after_cases")
+  return (data || []).some((row) => [row.before_photo_url, row.after_photo_url].some((url) => String(url || "").includes(path)))
+}
+
+async function containOrphan(path, removePublic) {
+  if (await orphanReferenced(path)) fail("A foto órfã ainda está vinculada a um caso.")
+  const publicPresent = await objectExists("salon-media", path)
+  if (!publicPresent) return "kept"
+  if (!(await objectExists("salon-private", path))) {
+    const copied = await supabase.storage.from("salon-media").copy(path, path, { destinationBucket: "salon-private" })
+    if (copied.error && !/already exists|duplicate/i.test(copied.error.message)) throw new Error(copied.error.message)
+  }
+  const [original, destination] = await Promise.all([checksum("salon-media", path), checksum("salon-private", path)])
+  if (original !== destination) throw new Error("A cópia diverge da original. Ambas foram preservadas.")
+  if (removePublic) {
+    const removedPublic = await supabase.storage.from("salon-media").remove([path])
+    if (removedPublic.error) throw new Error(removedPublic.error.message)
+    return "removed"
+  }
+  return "copied"
+}
+
 if (mode === "inventory") {
   await eachRow(async (_table, row, column) => {
     const ref = mediaRef(row[column])
@@ -124,7 +152,11 @@ if (mode === "inventory") {
     if (ref.bucket === "salon-media") pendingPublic++
     else pendingPrivate++
   })
-  console.log(JSON.stringify({ phase: "inventory", pendingPublic, pendingPrivate, kept }))
+  let orphanPublic = 0
+  for (const path of orphanBeforeAfter) {
+    if (await objectExists("salon-media", path)) orphanPublic++
+  }
+  console.log(JSON.stringify({ phase: "inventory", pendingPublic, pendingPrivate, kept, orphanPublic }))
   process.exit(0)
 }
 
@@ -145,5 +177,12 @@ await eachRow(async (table, row, column) => {
   if (result === "copied") copied++
   else kept++
 })
+
+for (const path of orphanBeforeAfter) {
+  const result = await containOrphan(path, mode === "remove" || mode === "move")
+  if (result === "copied") copied++
+  else if (result === "removed") removed++
+  else kept++
+}
 
 console.log(JSON.stringify({ phase: mode, copied, kept, removed }))

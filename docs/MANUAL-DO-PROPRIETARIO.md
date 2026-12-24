@@ -10,7 +10,7 @@ Este texto é o roteiro operacional da Saloniza. Não contém senha, token, chav
 - Produção: projeto Supabase de produção, somente leitura nesta etapa.
 - Pagamentos de ensaio: Asaas Sandbox. Cobrança real e estorno real não foram ligados.
 
-Preços vigentes: Starter R$ 69,90, Profissional R$ 99,90, Business R$ 149,90. Teste de 7 dias. Recriar o estabelecimento não reinicia o teste. A cobrança obrigatória permanece desligada.
+Preços vigentes: Starter R$ 59,90, Profissional R$ 79,90, Business R$ 129,90. Teste de 7 dias. Recriar o estabelecimento não reinicia o teste. A cobrança obrigatória permanece desligada.
 
 ## Computador usado nesta operação
 

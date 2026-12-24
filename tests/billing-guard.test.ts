@@ -17,11 +17,11 @@ test("pagamento confirmado libera e estorno não vira pago", () => {
 })
 
 test("valor abaixo do plano não cobre a assinatura", () => {
-  assert.equal(paymentCoversPlan(99.9, 99.9), true)
-  assert.equal(paymentCoversPlan(69.9, 149.9), false)
-  assert.equal(paymentCoversPlan(0, 69.9), false)
-  assert.equal(paymentCoversPlan(79.9, 69.9), false)
-  assert.equal(paymentCoversPlan(Number.NaN, 69.9), false)
+  assert.equal(paymentCoversPlan(79.9, 79.9), true)
+  assert.equal(paymentCoversPlan(59.9, 129.9), false)
+  assert.equal(paymentCoversPlan(0, 59.9), false)
+  assert.equal(paymentCoversPlan(79.9, 59.9), false)
+  assert.equal(paymentCoversPlan(Number.NaN, 59.9), false)
 })
 
 test("cobrança antiga não reativa o plano", () => {

@@ -64,7 +64,7 @@ test("sem a trava de homologação o backend recusa criar cobrança", async () =
   writeEnv(chargesEnabledName, undefined)
   writeEnv("ASAAS_API_URL", "https://api-sandbox.asaas.com/v3")
   try {
-    await assert.rejects(() => asaasRequest("POST", "/subscriptions", { value: 69.9 }), /Nenhuma cobrança foi criada/)
+    await assert.rejects(() => asaasRequest("POST", "/subscriptions", { value: 59.9 }), /Nenhuma cobrança foi criada/)
   } finally {
     writeEnv(chargesEnabledName, previous.charges)
     writeEnv("ASAAS_API_URL", previous.url)
