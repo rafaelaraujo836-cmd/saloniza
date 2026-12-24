@@ -15,7 +15,7 @@ Base conferida em 24/12/2026. A candidata está na branch `seguranca-lancamento`
 
 - Banco: última migração `20261212230358` (`portal_modules`). Faltam as migrações de `20261216*` a `20261218*`.
 - Auth e cobrança: 2 salões, `require_subscription=false`, sem `owner_trial_anchors`, sem `health_ok`, sem `ops_incidents`.
-- Storage: `email-brand` e `salon-media` públicos. Não existe `salon-private`. Há 20 objetos em `salon-media`: 2 em `clients`, 4 em `before-after`, 1 capa, 1 profissional, 2 do salão e 10 de serviço. Duas fichas de cliente e um caso de antes/depois, este sem marca de vitrine, apontam para URL pública. Não mover nem apagar sem autorização específica.
+- Storage: `email-brand` e `salon-media` públicos. Não existe `salon-private`. Há 20 objetos em `salon-media`: 2 em `clients`, 4 em `before-after`, 1 capa, 1 profissional, 2 do salão e 10 de serviço. Duas fichas de cliente e um caso de antes/depois, este sem marca de vitrine, apontam para URL pública. A política atual de leitura pública cobre o bucket inteiro, porque a vitrine autorizada recoloca antes/depois em `salon-media`. Não fechar essa pasta sem outro caminho de publicação. Não mover nem apagar sem autorização específica.
 - Aplicação publicada: `/` responde 200. `/api/health` redireciona para `/login`.
 - RLS público: nenhuma tabela pública com RLS desligada. O esquema `private` tem `auth_throttle` sem RLS.
 
@@ -34,6 +34,7 @@ Produção, só depois de autorização: as mesmas variáveis de aplicação com
    - `20261216020000`, `20261216030000`, `20261216040000`, `20261216050000`, `20261216180000`
    - `20261216203000`, `20261217210000`
    - `20261218010000`, `20261218020000`, `20261218030000`, `20261218040000`, `20261218050000`, `20261218060000`, `20261218070000`
+   A migração `20261216030000` deixa a leitura pública de `salon-media` aberta no bucket inteiro. Depois dela, a contenção das fotos internas depende da cópia para `salon-private`, não de fechar a pasta `before-after`.
 3. Configurar `NEXT_PUBLIC_SUPABASE_URL` e a chave publicável da produção. Guardar `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SESSION_GATE` e `ADMIN_MFA_KEY` somente no servidor. Vincular o hash da chave exclusiva a `private.admin_gate` conforme o procedimento. Conferir o administrador original, identidade de recuperação e códigos antes da ativação pessoal. Conferir `saloniza_integration_key` no Vault.
 4. Preservar `email-brand` e a vitrine autorizada em `salon-media`. Criar `salon-private` privado, classificar referências compartilhadas, copiar e comparar hashes. Exigir autorização específica antes de remover qualquer origem pública. Testar URLs assinadas e isolamento entre titulares.
 5. Com autorização comercial separada, configurar `ASAAS_API_URL`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` próprios, verificador no banco e webhook HTTPS. Conferir contratos, conciliação e idempotência. Manter a cobrança obrigatória desligada até aprovação.

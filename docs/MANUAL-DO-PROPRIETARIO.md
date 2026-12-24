@@ -36,8 +36,8 @@ Não apague nem mova esses arquivos sem autorização específica. A contenção
 
 1. Fazer cópia restaurável de produção.
 2. Criar o bucket privado `salon-private`.
-3. Copiar as fotos internas, conferir o arquivo e só então restringir a leitura pública.
-4. Manter a vitrine autorizada em `salon-media`.
+3. Copiar as fotos internas para `salon-private`, conferir o arquivo e só então retirar a origem pública.
+4. Manter a vitrine autorizada em `salon-media`. A publicação de antes/depois recoloca a cópia autorizada nesse bucket público.
 
 O laboratório já tem `salon-private`. Lá, a chave anônima não lista o bucket privado e a URL pública desse arquivo não abre.
 
