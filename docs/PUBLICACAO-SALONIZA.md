@@ -8,7 +8,7 @@ Este roteiro exige aprovação do responsável após revisão externa. Até lá,
 2. Validar backup de produção em modo `validate` e `simulate`. Só então autorizar a cópia real.
 3. Guardar Auth, Vault e segredos à parte.
 4. Aplicar no banco de produção apenas as migrações ausentes, na ordem da seção 3.
-5. Criar o bucket `salon-private` e ensaiar a mudança das fotos.
+5. A migração `20261216030000` cria `salon-private`. Ensaiar a mudança das fotos em duas fases: `MEDIA_MOVE_PHASE=copy` e, depois da conferência, `MEDIA_MOVE_PHASE=remove`.
 6. Configurar na Vercel de Production as variáveis administrativas e do Asaas, sem reutilizar as do Preview.
 7. Publicar o mesmo SHA em Production.
 8. Verificar saúde, login, catálogo, checkout e noindex das áreas privadas.
@@ -48,7 +48,7 @@ Na Vercel, separar NEXT_PUBLIC_SUPABASE_URL e a chave publicável ou anônima da
 
 ## 4. Imagens privadas
 
-Inventariar referências, titulares, permissões e caminhos compartilhados. Confirmar salon-private sem acesso público e salon-media apenas para vitrine autorizada. Fazer ensaio com fotos fictícias. O script scripts/move-private-media.mjs exige RUN_MEDIA_MOVE e uma autorização adicional específica para produção. Ele copia, compara SHA-256, verifica se o registro ainda aponta para a origem e então remove a cópia pública. Essa remoção é destrutiva. Exigir autorização e backup restaurável. Se houver referências compartilhadas, reconciliar antes. Conferir URLs assinadas e recusa ao acesso anônimo e de outro estabelecimento. Não republicar conteúdo privado para reverter um erro.
+Inventariar referências, titulares, permissões e caminhos compartilhados. Confirmar salon-private sem acesso público e salon-media apenas para vitrine autorizada. Fazer ensaio com fotos fictícias. O script scripts/move-private-media.mjs exige RUN_MEDIA_MOVE e uma autorização adicional específica para produção. Em produção ele só aceita MEDIA_MOVE_PHASE=inventory, copy ou remove. A fase copy compara SHA-256 e atualiza o registro, sem apagar a origem. A fase remove só apaga a origem pública se a cópia privada coincidir. Essa remoção é destrutiva. Exigir autorização e backup restaurável. Se houver referências compartilhadas, reconciliar antes. Conferir URLs assinadas e recusa ao acesso anônimo e de outro estabelecimento. Não republicar conteúdo privado para reverter um erro.
 
 ## 5. Pagamentos e mensagens
 

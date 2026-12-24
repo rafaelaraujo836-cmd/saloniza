@@ -2,6 +2,19 @@
 
 Base conferida em 24/12/2026. A candidata está na branch `seguranca-lancamento`. A produção permanece em `8fa10a3`. Este checklist complementa [o procedimento de publicação](PUBLICACAO-SALONIZA.md) e o [manual do proprietário](MANUAL-DO-PROPRIETARIO.md). Nenhum valor de credencial entra neste arquivo.
 
+## Autorização consolidada, ainda pendente
+
+Nada abaixo foi executado em produção. A janela só começa depois de uma autorização única do proprietário cobrindo estes itens:
+
+1. Guardar a chave de serviço do laboratório e a chave de produção fora do chat.
+2. Autorizar a cópia restaurável de produção no destino local `D:\PROJETO\salesops-backups\producao`, mais o dump completo de PostgreSQL, Auth e Vault.
+3. Autorizar as migrações ausentes, na ordem da seção da janela.
+4. Autorizar a contenção das fotos internas em duas fases: copiar para `salon-private` e só depois remover a origem pública.
+5. Autorizar a publicação do SHA da candidata, sem ligar cobrança obrigatória e sem reutilizar a assinatura Sandbox que aponta para um salão de produção.
+6. Ativar a verificação em duas etapas no GitHub e preencher razão social, CNPJ, endereço e encarregado.
+
+Enquanto essa autorização não chegar, `main`, DNS, banco de produção, fotos públicas e cobrança real permanecem como estão.
+
 ## Antes de autorizar a janela
 
 - [ ] Ativar pessoalmente a proteção em duas etapas no GitHub. A conta Google já está com verificação em duas etapas. Conferir recuperação no Google, inclusive o e-mail de recuperação ainda não verificado. A Vercel informou TOTP em sessão anterior; nesta execução o painel pediu login. Supabase, Asaas, Hostinger e Meta também pediram login.
@@ -36,7 +49,7 @@ Produção, só depois de autorização: as mesmas variáveis de aplicação com
    - `20261218010000`, `20261218020000`, `20261218030000`, `20261218040000`, `20261218050000`, `20261218060000`, `20261218070000`
    A migração `20261216030000` deixa a leitura pública de `salon-media` aberta no bucket inteiro. Depois dela, a contenção das fotos internas depende da cópia para `salon-private`, não de fechar a pasta `before-after`.
 3. Configurar `NEXT_PUBLIC_SUPABASE_URL` e a chave publicável da produção. Guardar `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SESSION_GATE` e `ADMIN_MFA_KEY` somente no servidor. Vincular o hash da chave exclusiva a `private.admin_gate` conforme o procedimento. Conferir o administrador original, identidade de recuperação e códigos antes da ativação pessoal. Conferir `saloniza_integration_key` no Vault.
-4. Preservar `email-brand` e a vitrine autorizada em `salon-media`. Criar `salon-private` privado, classificar referências compartilhadas, copiar e comparar hashes. Exigir autorização específica antes de remover qualquer origem pública. Testar URLs assinadas e isolamento entre titulares.
+4. Preservar `email-brand` e a vitrine autorizada em `salon-media`. A migração `20261216030000` cria `salon-private`. Inventariar com `MEDIA_MOVE_PHASE=inventory`. Copiar com `MEDIA_MOVE_PHASE=copy`, conferir hashes e URLs assinadas, e só então remover a origem pública com `MEDIA_MOVE_PHASE=remove`. Em produção o script recusa o passo único que copia e apaga juntos.
 5. Com autorização comercial separada, configurar `ASAAS_API_URL`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` próprios, verificador no banco e webhook HTTPS. Conferir contratos, conciliação e idempotência. Manter a cobrança obrigatória desligada até aprovação.
 6. Publicar somente a revisão aprovada com configuração própria. Conferir saúde, catálogo, agendamento público, convites, sessões, recuperação, permissões, PWAs nos aparelhos, pagamentos e alertas. Bloquear reabertura se a integridade falhar.
 7. Para reverter, suspender integrações e gravações, preservar eventos posteriores e retornar à versão compatível. Revisar os scripts de sessões na ordem validation e lifetime. Para os demais módulos, restaurar definições e reconciliar gravações conforme a seção 7 do procedimento. Não sobrescrever transações novas nem reexpor fotos.

@@ -4,7 +4,7 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 
 ## Estado recuperado
 
-- Branch local e remota no início desta etapa: `seguranca-lancamento` em `7948c25`.
+- Branch local e remota no início desta etapa: `seguranca-lancamento` em `a19a6d9`.
 - `origin/main` permanece em `8fa10a3`.
 - Laboratório: `saloniza-testes` / `pmxinsxnkjampxotsiek`. Produção: `lwtmajevcszsnhirowkx`, somente leitura.
 
@@ -18,8 +18,8 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 | Asaas Sandbox | parcial | Webhook do Preview recusa token ausente ou inválido. Pagamento inexistente passa a ser ignorado no código da candidata. Estorno não foi aprovado. |
 | Funcional e landing | concluída no Preview | Landing, login já autenticado do laboratório, agenda, clientes, financeiro, galeria, assinatura, termos, privacidade e link público conferidos. |
 | LGPD | parcial | Páginas existem. Razão social, CNPJ, endereço e encarregado continuam pendentes. |
-| Backup | parcial | Restauração local do pacote QA ok. Cópia integral do laboratório ainda exige chave de serviço. Drive segue quase cheio e deixou de ser obrigatório. |
-| Produção | somente leitura | Última migração `20261212230358`. Sem `salon-private`. `/api/health` ainda redireciona para `/login`. |
+| Backup | parcial | Destino local preparado. Pacote QA e simulação de produção restauraram. Cópia real de produção e cópia integral do laboratório continuam desligadas. |
+| Produção | somente leitura | Última migração `20261212230358`. Sem `salon-private`. `/api/health` ainda redireciona para `/login`. Aguardando autorização consolidada. |
 
 ## Evidências desta execução
 
@@ -34,6 +34,8 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 - Auditoria posterior: `20261216020000` restringia leitura pública de `clients` e `before-after`; `20261216030000` reabriu o bucket `salon-media` inteiro. A vitrine autorizada copia antes/depois de volta para esse bucket, então fechar a pasta pública quebraria a publicação. A contenção correta continua sendo mover o arquivo interno para `salon-private`. No laboratório, `salon-media` está vazio e os 3 arquivos fictícios estão em `salon-private`.
 - `asaas_apply_notice` e `asaas_save_pending` seguem executáveis pela chave anônima e dependem do token do webhook. `staff_portal_intro` revela nome do profissional e do salão a quem conhece o slug. Ícones dos três PWAs existem. Termos não repetem o bloco de razão social e CNPJ que privacidade e cookies ainda marcam como pendente. Restos de Sala Virtual ficam no banco e em rótulos internos, sem tela no menu.
 - O bucket `backup-lab` existe no laboratório e está privado. Ele não é criado pelas migrações SQL; ficou só no projeto isolado, nos testes e neste registro.
+- Contenção de fotos em produção passou a exigir duas fases. `MEDIA_MOVE_PHASE=copy` preserva a origem pública. `MEDIA_MOVE_PHASE=remove` só apaga depois de conferir o hash da cópia privada.
+- Destinos locais: `D:\PROJETO\salesops-backups\qa`, `simulacao-producao` e `producao`. Restauração QA: `restauracao ok tabelas=4 linhas=4 arquivos=1 vinculo=ok`. Simulação: `simulacao ok tabelas=4 linhas=4 arquivos=0`. Validação de produção falhou fechada por falta de `PRODUCTION_BACKUP_URL` e `PRODUCTION_BACKUP_KEY`. Preview smoke e isolamento do laboratório seguiram ok. Testes 43/43.
 
 ## O que não foi feito
 
@@ -42,4 +44,5 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 - `main`, DNS, domínio oficial, cobrança real e credenciais pessoais não foram alterados.
 - Nenhum estorno foi aprovado.
 - GitHub 2FA, proteção da `main` e visibilidade do repositório não foram alterados.
-- A chave de serviço do laboratório não foi pedida nesta conversa.
+- A chave de serviço do laboratório e a chave de produção continuam fora desta conversa.
+- A publicação definitiva aguarda a autorização consolidada listada no checklist.

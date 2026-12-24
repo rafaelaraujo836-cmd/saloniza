@@ -35,8 +35,8 @@ Há um risco aberto. No armazenamento público de produção existem fotos de cl
 Não apague nem mova esses arquivos sem autorização específica. A contenção pedida é:
 
 1. Fazer cópia restaurável de produção.
-2. Criar o bucket privado `salon-private`.
-3. Copiar as fotos internas para `salon-private`, conferir o arquivo e só então retirar a origem pública.
+2. Aplicar as migrações que criam o bucket privado `salon-private`.
+3. Copiar as fotos internas para `salon-private` com `MEDIA_MOVE_PHASE=copy`, conferir o arquivo e só então retirar a origem pública com `MEDIA_MOVE_PHASE=remove`.
 4. Manter a vitrine autorizada em `salon-media`. A publicação de antes/depois recoloca a cópia autorizada nesse bucket público.
 
 O laboratório já tem `salon-private`. Lá, a chave anônima não lista o bucket privado e a URL pública desse arquivo não abre.
@@ -59,15 +59,18 @@ Não reutilize no lançamento a assinatura Sandbox restante. Homologue no Sandbo
 
 ## Publicação
 
-Não publique, não altere DNS, não aplique migração em produção e não ligue cobrança obrigatória sem autorização comercial separada. O procedimento está em [PUBLICACAO-SALONIZA.md](PUBLICACAO-SALONIZA.md) e o checklist em [PRONTIDAO-OPERACIONAL.md](PRONTIDAO-OPERACIONAL.md).
+Não publique, não altere DNS, não aplique migração em produção e não ligue cobrança obrigatória sem a autorização consolidada abaixo. O procedimento está em [PUBLICACAO-SALONIZA.md](PUBLICACAO-SALONIZA.md) e o checklist em [PRONTIDAO-OPERACIONAL.md](PRONTIDAO-OPERACIONAL.md).
 
-Antes da janela:
+A candidata já está pronta para essa janela. Falta uma autorização única sua para:
 
-1. Conter as fotos internas.
-2. Ter backup restaurável de produção.
-3. Aplicar só as migrações ausentes, na ordem já listada.
-4. Configurar variáveis próprias de produção, sem reutilizar as do Preview.
-5. Publicar o SHA aprovado e conferir `/api/health`, login, catálogo e agendamento.
+1. Guardar fora do chat a chave de serviço do laboratório e a chave de produção.
+2. Autorizar a cópia restaurável de produção em `D:\PROJETO\salesops-backups\producao`, inclusive o dump completo de PostgreSQL, Auth e Vault.
+3. Autorizar as migrações ausentes, na ordem já listada.
+4. Autorizar a contenção das fotos internas: copiar para `salon-private`, conferir e só então retirar a origem pública.
+5. Autorizar a publicação do SHA da candidata, com cobrança obrigatória ainda desligada.
+6. Ativar a verificação em duas etapas no GitHub e informar razão social, CNPJ, endereço e encarregado.
+
+O destino local da cópia já existe. A simulação fictícia de produção cifrou e restaurou o pacote. A cópia real continua desligada.
 
 ## Incidente
 
