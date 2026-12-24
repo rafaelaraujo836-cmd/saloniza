@@ -25,7 +25,7 @@ Preços vigentes: Starter R$ 69,90, Profissional R$ 99,90, Business R$ 149,90. T
 1. Ative a verificação em duas etapas no GitHub. A conta Google já está com duas etapas.
 2. Confira recuperação do Google, inclusive o e-mail de recuperação.
 3. Entre de novo em Vercel, Supabase, Asaas, Hostinger e Meta quando for a janela de publicação. Esta etapa não alterou esses painéis.
-4. Preencha razão social, CNPJ, endereço, nome e e-mail do encarregado. Sem isso, a política pública continua marcada como pendente de revisão jurídica.
+4. Preencha em `lib/legal-identity.ts` o nome, o CPF, o endereço, o nome e o e-mail do encarregado. A operação começa em conta CPF. Sem isso, a política pública continua marcada como pendente de revisão jurídica.
 5. Não aprove estorno no Sandbox sem olhar o painel. Não use a assinatura Sandbox que ainda aponta para um salão de produção.
 
 ## Fotos internas em produção
@@ -53,7 +53,7 @@ O Drive da conta Google está quase cheio. Drive não é obrigatório para o pri
 
 ## Pagamentos
 
-O webhook do Preview recusa chamada sem token e aceita o token configurado. Pagamento inexistente no Asaas deixa de derrubar o webhook. A chave de serviço deve ficar só no servidor. Sem ela, o webhook ainda usa a chave anônima, porque a função do banco exige o token.
+O webhook recusa chamada sem token. Pagamento inexistente no Asaas deixa de derrubar o webhook. A chave de serviço deve ficar só no servidor. Sem ela, o webhook não registra pagamento e não usa a chave pública.
 
 Não reutilize no lançamento a assinatura Sandbox restante. Homologue no Sandbox: pendente, recebido, vencido, duplicado, valor divergente e cancelamento. Estorno e contestação ficam para quando o painel pedir autorização humana.
 

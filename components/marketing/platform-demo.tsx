@@ -13,8 +13,9 @@ import { cn } from "@/lib/utils"
 const SALON = "Salão Aurora"
 
 function demoAnchor() {
-  const now = new Date()
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const stamp = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date())
+  const [year, month, dayOfMonth] = stamp.split("-").map(Number)
+  const day = new Date(year, month - 1, dayOfMonth, 12)
   if (day.getDay() === 0) day.setDate(day.getDate() - 2)
   if (day.getDay() === 6) day.setDate(day.getDate() - 1)
   return day

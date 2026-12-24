@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { BrandLogo } from "@/components/brand-logo"
+import { LegalIdentityBlock } from "@/components/legal/legal-identity-block"
 
 export const metadata: Metadata = {
   title: "Termos de uso · Saloniza",
@@ -30,6 +31,7 @@ export default function TermsPage() {
           <p>O aviso automático por WhatsApp existe no plano Business e usa a conta do próprio estabelecimento. A confirmação e o lembrete de 1 hora seguem o modelo já configurado. O lembrete de 24 horas e o aviso na hora usam o texto salvo em Configurações. A cliente pode ser marcada para não receber esses avisos.</p>
           <p>Quem já pagou uma mensalidade pode indicar outras contas. A cada 5 indicações que se cadastram e pagam, a próxima mensalidade de quem indicou fica grátis. Não é uma assinatura permanente sem cobrança.</p>
           <p>O acesso da equipe mostra a agenda da própria profissional. A comissão aparece para os papéis que não são aprendiz. Só o dono da conta remove alguém da equipe.</p>
+          <LegalIdentityBlock />
           <Link href="/privacidade" className="inline-block text-primary">Ler a política de privacidade</Link>
         </div>
       </main>

@@ -1,5 +1,6 @@
 import React from "react"
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { DM_Sans, JetBrains_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { ThemeToaster } from '@/components/theme-toaster'
@@ -55,11 +56,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="light" suppressHydrationWarning>
       <body className={`${dmSans.className} ${jetbrainsMono.variable} antialiased`}>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var p=location.pathname;var d=false;if(p==="/admin"||p.indexOf("/admin/")===0)d=localStorage.getItem("saloniza-admin-theme")==="dark";else if(p==="/")d=localStorage.getItem("saloniza-account-theme")==="dark";document.documentElement.classList.toggle("light",!d);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",d?"#171217":"#fbf6f2")}catch(e){document.documentElement.classList.add("light")}`,
-          }}
-        />
+        <Script id="saloniza-theme" strategy="beforeInteractive">
+          {`try{var p=location.pathname;var d=false;if(p==="/admin"||p.indexOf("/admin/")===0)d=localStorage.getItem("saloniza-admin-theme")==="dark";else if(p==="/")d=localStorage.getItem("saloniza-account-theme")==="dark";document.documentElement.classList.toggle("light",!d);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",d?"#171217":"#fbf6f2")}catch(e){document.documentElement.classList.add("light")}`}
+        </Script>
         {children}
         <PwaRegister />
         <ThemeToaster />

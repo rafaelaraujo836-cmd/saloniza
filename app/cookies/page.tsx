@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { BrandLogo } from "@/components/brand-logo"
+import { LegalIdentityBlock } from "@/components/legal/legal-identity-block"
 
 export const metadata: Metadata = {
   title: "Cookies · Saloniza",
@@ -24,7 +25,7 @@ export default function CookiesPage() {
         <p className="text-muted-foreground">
           Por isso não há um banner pedindo consentimento de marketing. O cookie da sessão é do próprio site, não é compartilhado com outro domínio e deixa de valer quando a sessão termina ou quando os dados do site são apagados no navegador.
         </p>
-        <p className="text-muted-foreground">Texto preparado para revisão jurídica. Ainda faltam a razão social, o CNPJ e o contato do encarregado.</p>
+        <LegalIdentityBlock />
       </main>
     </div>
   )

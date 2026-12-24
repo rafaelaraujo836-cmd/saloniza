@@ -32,6 +32,9 @@ export function asaasConfig() {
 export function asaasReadyMessage() {
   const { key, webhookToken } = asaasConfig()
   if (!key || !webhookToken) return "Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada."
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return "Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada."
+  }
   return null
 }
 

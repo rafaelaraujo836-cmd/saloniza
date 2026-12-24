@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { BrandLogo } from "@/components/brand-logo"
+import { LegalIdentityBlock } from "@/components/legal/legal-identity-block"
 
 export const metadata: Metadata = {
   title: "Política de privacidade · Saloniza",
@@ -154,9 +155,7 @@ export default function PrivacyPage() {
             <p className="text-muted-foreground">
               Para pedir acesso, correção, exportação ou exclusão, use a <Link href="/privacidade/solicitacao" className="underline">página de solicitação</Link>. O Saloniza usa apenas cookies necessários para entrar e manter a sessão. Não há banner de marketing porque não há Pixel nem Google Analytics. A explicação está na <Link href="/cookies" className="underline">política de cookies</Link>.
             </p>
-            <p className="text-muted-foreground">
-              A razão social, o CNPJ, o endereço e o e-mail do encarregado ainda precisam ser preenchidos antes da publicação. Enquanto esses dados não estiverem aqui, esta página não declara conformidade integral com a LGPD.
-            </p>
+            <LegalIdentityBlock />
           </section>
 
           <section className="space-y-3">

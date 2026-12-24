@@ -27,13 +27,15 @@ Cobrança e lançamento financeiro não são apagados automaticamente. A anonimi
 
 ## O que falta preencher antes de publicar
 
-- Razão social
-- CNPJ
+Os dados ficam em `lib/legal-identity.ts`. A operação começa em conta CPF. Quando houver CNPJ, altere `operatorKind` e o documento no mesmo arquivo.
+
+- Nome do responsável
+- CPF, ou CNPJ depois da migração fiscal
 - Endereço
 - Nome do encarregado
 - E-mail do encarregado
 
-Enquanto isso, a política pública avisa que está pendente de revisão.
+Não invente esses dados. Enquanto o arquivo estiver vazio, as páginas públicas avisam que a revisão jurídica está pendente.
 
 ## Transferência
 

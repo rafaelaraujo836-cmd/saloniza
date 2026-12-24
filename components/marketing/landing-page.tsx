@@ -330,7 +330,7 @@ export function LandingPage({ plans }: { plans: CatalogPlan[] }) {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <BrandLogo className="h-7" />
           <p className="text-sm text-muted-foreground">Saloniza · gestão para salões, barbearias e estética</p>
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
             <Link href="/login" className="text-muted-foreground hover:text-foreground">Entrar</Link>
             <Link href="/login?criar=1" className="text-muted-foreground hover:text-foreground">Começar agora</Link>
             <Link href="/termos" className="text-muted-foreground hover:text-foreground">Termos de uso</Link>

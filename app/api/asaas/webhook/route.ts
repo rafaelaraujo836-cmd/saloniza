@@ -2,9 +2,7 @@ import { timingSafeEqual } from "crypto"
 import { NextResponse } from "next/server"
 import { asaasConfig } from "@/lib/asaas"
 import { applyAsaasNotice } from "@/lib/asaas-billing"
-import { createClient } from "@supabase/supabase-js"
 import { PREVIEW_PRODUCTION_DATABASE_MESSAGE, previewPointsAtProduction } from "@/lib/preview-database"
-import { getSupabaseEnv } from "@/lib/supabase/env"
 import { createServiceClient } from "@/lib/supabase/service"
 
 export const dynamic = "force-dynamic"
@@ -17,10 +15,9 @@ function sameSecret(left: string, right: string) {
 }
 
 export async function POST(request: Request) {
-  const env = getSupabaseEnv()
   const { webhookToken } = asaasConfig()
   const sent = request.headers.get("asaas-access-token") || ""
-  if (!env || !webhookToken || !sent || !sameSecret(sent, webhookToken)) {
+  if (!webhookToken || !sent || !sameSecret(sent, webhookToken)) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 })
   }
   if (previewPointsAtProduction(process.env)) {
@@ -34,9 +31,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  const supabase = createServiceClient() || createClient(env.url, env.key, { auth: { persistSession: false, autoRefreshToken: false } })
+  if (!createServiceClient()) {
+    return NextResponse.json({ error: "Servidor de cobrança indisponível." }, { status: 503 })
+  }
   try {
-    await applyAsaasNotice(supabase, body)
+    await applyAsaasNotice(body)
   } catch (error) {
     const message = error instanceof Error ? error.message : ""
     if (message.includes("Salão não encontrado") || message.includes("Cobrança inválida") || message.includes("Aviso inválido")) {

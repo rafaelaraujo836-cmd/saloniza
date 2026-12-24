@@ -8,3 +8,9 @@ export function createServiceClient() {
     auth: { persistSession: false, autoRefreshToken: false },
   })
 }
+
+export function requireServiceClient() {
+  const client = createServiceClient()
+  if (!client) throw new Error("Os pagamentos ainda não estão disponíveis. Nenhuma cobrança foi criada.")
+  return client
+}

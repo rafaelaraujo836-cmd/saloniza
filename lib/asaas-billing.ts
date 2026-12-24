@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { AsaasRequestError, asaasConfig, asaasReadyMessage, asaasRequest, isPaidStatus, paymentRows, type AsaasPayment } from "@/lib/asaas"
 import { classifyBillingNotice, type BillingNoticeKind } from "@/lib/billing-guard"
 import { PREVIEW_PRODUCTION_DATABASE_MESSAGE, previewPointsAtProduction } from "@/lib/preview-database"
+import { requireServiceClient } from "@/lib/supabase/service"
 import type { SubscriptionPlanId } from "@/lib/subscription-plans"
 
 type BillingSalon = {
@@ -64,10 +65,10 @@ async function loadVerifiedPayment(id: string) {
   }
 }
 
-async function callNotice(supabase: SupabaseClient, payment: AsaasPayment, kind: Exclude<BillingNoticeKind, "ignore">) {
+async function callNotice(payment: AsaasPayment, kind: Exclude<BillingNoticeKind, "ignore">) {
   const { webhookToken } = asaasConfig()
   const paidOn = payment.clientPaymentDate || payment.paymentDate || payment.dueDate
-  const { data, error } = await supabase.rpc("asaas_apply_notice", {
+  const { data, error } = await requireServiceClient().rpc("asaas_apply_notice", {
     p_token: webhookToken,
     p_kind: kind,
     p_payment_id: payment.id,
@@ -98,10 +99,11 @@ async function waiveNextCharge(subscriptionId: string) {
   return next.id
 }
 
-async function applyPendingReferralRewards(supabase: SupabaseClient) {
+async function applyPendingReferralRewards() {
   const { webhookToken, key } = asaasConfig()
   if (!webhookToken || !key) return
-  const { data, error } = await supabase.rpc("referral_pending_rewards", { p_token: webhookToken })
+  const store = requireServiceClient()
+  const { data, error } = await store.rpc("referral_pending_rewards", { p_token: webhookToken })
   if (error || !Array.isArray(data)) return
   for (const item of data.slice(0, 10)) {
     if (!item || typeof item !== "object") continue
@@ -110,7 +112,7 @@ async function applyPendingReferralRewards(supabase: SupabaseClient) {
     if (typeof rewardId !== "string" || typeof subscriptionId !== "string" || !subscriptionId) continue
     const paymentId = await waiveNextCharge(subscriptionId).catch(() => null)
     if (!paymentId) continue
-    await supabase.rpc("referral_mark_reward", {
+    await store.rpc("referral_mark_reward", {
       p_token: webhookToken,
       p_reward_id: rewardId,
       p_payment_id: paymentId,
@@ -123,14 +125,14 @@ async function listPayments(subscriptionId: string) {
   return paymentRows(payload)
 }
 
-async function settlePayments(supabase: SupabaseClient, payments: AsaasPayment[]) {
+async function settlePayments(payments: AsaasPayment[]) {
   let changed = false
   for (const payment of payments) {
     if (!isPaidStatus(payment.status)) continue
-    const applied = await callNotice(supabase, payment, "paid")
+    const applied = await callNotice(payment, "paid")
     changed = changed || applied
   }
-  await applyPendingReferralRewards(supabase).catch(() => undefined)
+  await applyPendingReferralRewards().catch(() => undefined)
   return changed
 }
 
@@ -211,7 +213,7 @@ export async function createSubscriptionCheckout(supabase: SupabaseClient, plan:
     try {
       const payments = await listPayments(salon.asaas_pending_subscription_id)
       if (payments.some((payment) => isPaidStatus(payment.status))) {
-        await settlePayments(supabase, payments)
+        await settlePayments(payments)
         return { paid: true }
       }
       const invoice = await openInvoice(payments)
@@ -244,7 +246,7 @@ export async function createSubscriptionCheckout(supabase: SupabaseClient, plan:
   })
   if (!subscription.id) throw new Error("O Asaas não devolveu a assinatura.")
 
-  const { error: saveError } = await supabase.rpc("asaas_save_pending", {
+  const { error: saveError } = await requireServiceClient().rpc("asaas_save_pending", {
     p_token: asaasConfig().webhookToken,
     p_salon_id: salon.id,
     p_customer_id: customer,
@@ -325,12 +327,12 @@ export async function syncSubscriptionPayments(supabase: SupabaseClient) {
   let changed = false
   for (const id of [...new Set(ids)]) {
     const payments = await listPayments(id)
-    if (await settlePayments(supabase, payments)) changed = true
+    if (await settlePayments(payments)) changed = true
   }
   return { changed }
 }
 
-export async function applyAsaasNotice(supabase: SupabaseClient, body: unknown) {
+export async function applyAsaasNotice(body: unknown) {
   assertPaymentDatabase()
   if (!body || typeof body !== "object") return
   const event = typeof (body as { event?: unknown }).event === "string" ? (body as { event: string }).event : ""
@@ -339,7 +341,7 @@ export async function applyAsaasNotice(supabase: SupabaseClient, body: unknown) 
     if (!subscription || typeof subscription !== "object") return
     const row = subscription as Record<string, unknown>
     if (typeof row.id !== "string") return
-    await callNotice(supabase, {
+    await callNotice({
       id: "",
       status: "",
       value: 0,
@@ -362,6 +364,6 @@ export async function applyAsaasNotice(supabase: SupabaseClient, body: unknown) 
   if (!verified) return
   const kind = classifyBillingNotice(event, verified.status)
   if (kind === "ignore") return
-  await callNotice(supabase, verified, kind)
-  if (kind === "paid") await applyPendingReferralRewards(supabase).catch(() => undefined)
+  await callNotice(verified, kind)
+  if (kind === "paid") await applyPendingReferralRewards().catch(() => undefined)
 }
