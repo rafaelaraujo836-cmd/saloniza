@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit --pretty false
+      - run: npm run lint
       - run: npx tsx --test tests/*.test.ts
       - run: node scripts/ci/scan-secrets.mjs
       - run: npm audit --omit=dev --audit-level=high

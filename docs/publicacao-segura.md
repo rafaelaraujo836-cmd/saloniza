@@ -13,6 +13,6 @@ Não publicar esta branch direto em produção. A ordem recomendada:
 7. Trocar o alvo da disponibilidade para o domínio somente depois que `/api/health` existir em produção. Hoje o alerta aponta para o projeto isolado.
 8. Manter `require_subscription` desligado até a Asaas de produção estar homologada.
 
-O workflow de verificação roda TypeScript, testes, busca de segredo, auditoria de dependência em nível alto e build. Ele não aplica migração e não faz deploy.
+O workflow de verificação roda TypeScript, lint, testes, busca de segredo, auditoria de dependência em nível alto e build. Ele não aplica migração e não faz deploy.
 
 Proteja `main` no GitHub quando a conta permitir, exigindo a verificação antes do merge. Não coloque segredo de produção no workflow.

@@ -61,7 +61,18 @@ export async function exportSnapshot(options: Options, guard: (url: string) => v
     createdAt: new Date().toISOString(),
     tables: dumped,
     objects,
-    excluded: [...SECRET_TABLES, "auth.users", "vault.secrets", "private.*"],
+    excluded: [
+      ...SECRET_TABLES,
+      "auth.users",
+      "auth.identities",
+      "auth.mfa_factors",
+      "vault.secrets",
+      "private.*",
+      "schema.functions",
+      "schema.policies",
+      "schema.triggers",
+      "schema.extensions",
+    ],
   }
 }
 
@@ -111,6 +122,17 @@ async function discoverBuckets(options: Options) {
   return buckets.map((bucket) => bucket.name).filter((name): name is string => Boolean(name))
 }
 
+export function parseContentRange(header: string | null) {
+  if (!header) return null
+  const match = /(?:items\s+)?(\d+)-(\d+)\/(\d+|\*)/i.exec(header.trim())
+  if (!match) return null
+  return {
+    start: Number(match[1]),
+    end: Number(match[2]),
+    total: match[3] === "*" ? null : Number(match[3]),
+  }
+}
+
 async function fetchTable(options: Options, name: string): Promise<TableDump> {
   const rows: Record<string, unknown>[] = []
   let offset = 0
@@ -119,6 +141,7 @@ async function fetchTable(options: Options, name: string): Promise<TableDump> {
       headers: {
         ...authHeaders(options.key),
         Accept: "application/json",
+        Prefer: "count=exact",
         Range: `${offset}-${offset + 999}`,
       },
       signal: AbortSignal.timeout(30000),
@@ -128,8 +151,15 @@ async function fetchTable(options: Options, name: string): Promise<TableDump> {
     const page = (await response.json()) as Record<string, unknown>[]
     if (!Array.isArray(page)) throw new Error(`A tabela ${name} não retornou linhas.`)
     rows.push(...page)
+    const range = parseContentRange(response.headers.get("content-range"))
+    if (range?.total !== null && range?.total !== undefined) {
+      if (rows.length >= range.total) break
+      if (page.length === 0) throw new Error(`A tabela ${name} interrompeu a paginação antes do total informado.`)
+      offset = range.end + 1
+      continue
+    }
     if (page.length < 1000) break
-    offset += 1000
+    offset += page.length
   }
   return sealTable(name, rows)
 }

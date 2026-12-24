@@ -1,48 +1,73 @@
 import { existsSync, readFileSync } from "node:fs"
 import {
   alertBackupFailure,
+  assessProductionBackupConfig,
   executeProductionBackup,
   readProductionBackupConfig,
+  rehearseProductionBackup,
   restoreProductionBackup,
   simulateProductionBackup,
-  validateProductionBackupConfig,
 } from "../../lib/backup/production"
 
 loadEnvFiles()
 
 async function main() {
   const config = readProductionBackupConfig()
-  const problems = validateProductionBackupConfig(config)
+  const assessment = assessProductionBackupConfig(config)
   if (config.mode === "validate") {
-    if (problems.length) {
-      await alertBackupFailure(problems[0])
+    for (const item of assessment.missing) console.error(`ausente: ${item}`)
+    for (const item of assessment.problems) console.error(item)
+    for (const item of assessment.warnings) console.error(`aviso: ${item}`)
+    if (assessment.status === "pronta") {
+      console.log("validacao pronta para execucao modo=validate copia=desligada")
+      return
+    }
+    if (assessment.status === "parcial") {
+      await alertBackupFailure("validacao parcial: faltam configuracoes para executar a copia.")
       process.exit(1)
     }
-    console.log("configuracao ok modo=validate copia=desligada")
-    return
+    await alertBackupFailure("validacao incompleta: configuracao de producao ausente.")
+    process.exit(1)
   }
   if (config.mode === "simulate") {
-    const simulateProblems = validateProductionBackupConfig({ ...config, mode: "simulate" })
-    if (simulateProblems.length) {
-      await alertBackupFailure(simulateProblems[0])
+    if (assessment.problems.length) {
+      await alertBackupFailure(assessment.problems.join(" "))
       process.exit(1)
     }
     const result = await simulateProductionBackup(config)
     console.log(`simulacao ok tabelas=${result.counts.tables} linhas=${result.counts.rows} arquivos=${result.counts.objects} destino=${result.stored.fileName}`)
     return
   }
+  if (config.mode === "rehearse") {
+    if (assessment.problems.length) {
+      await alertBackupFailure(assessment.problems.join(" "))
+      process.exit(1)
+    }
+    const counts = await rehearseProductionBackup(config)
+    const applied = config.rehearseApply ? "aplicado-laboratorio" : "somente-leitura"
+    console.log(`ensaio ok tabelas=${counts.tables} linhas=${counts.rows} arquivos=${counts.objects} destino=segregado escrita=${applied}`)
+    return
+  }
+  if (config.mode === "restore") {
+    if (!config.restoreAuthorized || !config.restoreExecute) {
+      await alertBackupFailure("Restauração de produção não autorizada. A autorização de backup não libera a restauração.")
+      process.exit(1)
+    }
+    if (assessment.problems.length) {
+      await alertBackupFailure(assessment.problems.join(" "))
+      process.exit(1)
+    }
+    const counts = await restoreProductionBackup(config)
+    console.log(`restauracao ok tabelas=${counts.tables} linhas=${counts.rows} arquivos=${counts.objects}`)
+    return
+  }
   if (!config.authorized || !config.execute) {
     await alertBackupFailure("Backup de produção não autorizado. Nenhum dado foi lido.")
     process.exit(1)
   }
-  if (problems.length) {
-    await alertBackupFailure(problems[0])
+  if (assessment.problems.length) {
+    await alertBackupFailure(assessment.problems.join(" "))
     process.exit(1)
-  }
-  if (config.mode === "restore") {
-    const counts = await restoreProductionBackup(config)
-    console.log(`restauracao ok tabelas=${counts.tables} linhas=${counts.rows} arquivos=${counts.objects}`)
-    return
   }
   const result = await executeProductionBackup(config)
   console.log(`backup ok tabelas=${result.counts.tables} linhas=${result.counts.rows} arquivos=${result.counts.objects} destino=${result.location}`)

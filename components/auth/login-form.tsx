@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { formatBRL } from "@/lib/format"
 import { checkoutDestination } from "@/lib/checkout-intent"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -261,8 +262,8 @@ export function LoginForm({ initialMode = "login", offer, requested }: { initial
         </h1>
         {offer ? <div className="mt-4 rounded-xl border border-primary/25 bg-primary/5 p-4" data-testid="selected-offer">
           <div className="flex flex-wrap items-baseline justify-between gap-2"><strong>{offer.name}</strong><span className="font-semibold tabular-nums">{formatBRL(offer.price)}<span className="text-xs font-normal">/mês</span></span></div>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Confirme a contratação depois de entrar. <a className="underline" href="/#planos">Trocar plano</a></p>
-        </div> : requested ? <p role="status">Oferta indisponível. <a className="underline" href="/#planos">Ver planos</a></p> : mode === "signup" ? (
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Confirme a contratação depois de entrar. <Link className="underline" href="/#planos">Trocar plano</Link></p>
+        </div> : requested ? <p role="status">Oferta indisponível. <Link className="underline" href="/#planos">Ver planos</Link></p> : mode === "signup" ? (
           <p className="text-sm text-muted-foreground">Experimente a Saloniza gratuitamente por 7 dias a partir do cadastro do seu primeiro estabelecimento.</p>
         ) : null}
         {fromReferral && mode === "signup" ? (
@@ -415,12 +416,12 @@ export function LoginForm({ initialMode = "login", offer, requested }: { initial
         >
           {mode === "login" ? "Ainda não tem conta? Criar agora" : "Já tenho conta. Entrar"}
         </button>
-        <a href="/" className="block text-center text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/" className="block text-center text-sm text-muted-foreground hover:text-foreground">
           Conhecer o Saloniza
-        </a>
+        </Link>
         <InstallSalonizaButton className="w-full" />
-        <a href="/#planos" className="block text-center text-sm text-muted-foreground hover:text-foreground">Ver planos</a>
-        <a href="/termos" className="block text-center text-sm text-muted-foreground hover:text-foreground">Termos de uso</a>
+        <Link href="/#planos" className="block text-center text-sm text-muted-foreground hover:text-foreground">Ver planos</Link>
+        <Link href="/termos" className="block text-center text-sm text-muted-foreground hover:text-foreground">Termos de uso</Link>
         <PrivacyLink className="block text-center" />
       </div>
     </div>

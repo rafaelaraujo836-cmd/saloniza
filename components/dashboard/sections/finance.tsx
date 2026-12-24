@@ -11,6 +11,16 @@ import { DateInput } from "@/components/salon/date-input"
 import { FinanceReportsCard } from "@/components/dashboard/sections/reports"
 import { useSalon } from "@/components/salon/salon-provider"
 import { Button } from "@/components/ui/button"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -234,13 +244,14 @@ function List({
   rows: { id: string; name: string; detail: string; amount: number }[]
   onDelete: (id: string) => Promise<void>
 }) {
+  const [pending, setPending] = useState<{ id: string; name: string } | null>(null)
   if (rows.length === 0) return null
   return (
     <section className="salon-surface p-5">
       <h3 className="text-sm font-semibold">{title}</h3>
       <div className="mt-3 space-y-2">
         {rows.map((row) => (
-          <SwipeRow key={row.id} actionLabel="Remover" onAction={() => void onDelete(row.id)}>
+          <SwipeRow key={row.id} actionLabel="Remover" onAction={() => setPending({ id: row.id, name: row.name })}>
             <div className="flex items-center justify-between gap-3 rounded-xl bg-secondary/40 px-3 py-2">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{row.name}</p>
@@ -248,7 +259,7 @@ function List({
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{formatBRL(row.amount)}</span>
-                <button type="button" className="text-muted-foreground hover:text-destructive" aria-label={`Remover ${row.name}`} onClick={() => void onDelete(row.id)}>
+                <button type="button" className="text-muted-foreground hover:text-destructive" aria-label={`Remover ${row.name}`} onClick={() => setPending({ id: row.id, name: row.name })}>
                   <Trash2 className="size-4" />
                 </button>
               </div>
@@ -256,6 +267,30 @@ function List({
           </SwipeRow>
         ))}
       </div>
+      <AlertDialog open={Boolean(pending)} onOpenChange={(open) => { if (!open) setPending(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir lançamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pending ? `O lançamento “${pending.name}” será removido. Esta ação não pode ser desfeita.` : "Este lançamento será removido."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (!pending) return
+                const id = pending.id
+                setPending(null)
+                void onDelete(id)
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   )
 }

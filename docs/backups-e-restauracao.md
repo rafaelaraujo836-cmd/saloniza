@@ -4,19 +4,35 @@
 
 O plano gratuito não entrega uma cópia baixável do banco. Um backup de banco, quando existe, também não inclui os arquivos do Storage, os usuários do Auth, as chaves do Vault nem as variáveis da Vercel.
 
+## Exportação pela API e cópia completa do PostgreSQL
+
+A rotina atual exporta linhas pela API REST e objetos do Storage. Isso recupera dados comerciais visíveis à chave usada. Não é uma cópia completa de PostgreSQL.
+
+Uma cópia completa precisa incluir estrutura, funções, políticas, gatilhos, extensões, esquemas privados, sequências, permissões e demais dependências do banco. O esquema `private`, as condições de contratos, o histórico de acertos e as marcações de demonstração não saem pela API pública. Auth, Vault e variáveis do servidor também ficam de fora e exigem guarda separada.
+
+Antes de qualquer escrita em produção, a publicação ainda exige essa cópia completa por mecanismo suportado pelo provedor, além do pacote cifrado da aplicação.
+
 ## O que a rotina faz
 
-`scripts/backup/run.ts` lê as tabelas públicas e os arquivos do Storage do projeto isolado, tira colunas de token e senha, cifra o pacote com AES-256-GCM e grava o SHA-256. A retenção fica em 7 diários, 4 semanais e 3 mensais. `scripts/backup/restore.ts` confere o SHA-256 e a cifra antes de repor as linhas e os arquivos.
+`scripts/backup/run.ts` lê as tabelas públicas e os arquivos do Storage do projeto isolado, tira colunas de token e senha, cifra o pacote com AES-256-GCM e grava o SHA-256. A retenção fica em 7 diários, 4 semanais e 3 mensais. A listagem do Drive percorre todas as páginas. `scripts/backup/restore.ts` confere o SHA-256 e a cifra antes de repor as linhas e os arquivos.
 
 A cópia não inclui `auth.users`, o Vault nem as tabelas de segredo do WhatsApp e do segundo fator do administrador. Esses itens precisam ser recolocados à parte.
 
 A URL de produção é recusada. O padrão só aceita o projeto `saloniza-testes`.
 
-`scripts/backup/production.ts` é a rotina de produção. O padrão recusa a execução: sem `PRODUCTION_BACKUP_AUTHORIZED=1` e `PRODUCTION_BACKUP_EXECUTE=1` ela encerra sem ler dados. `PRODUCTION_BACKUP_MODE=validate` só confere a configuração. `PRODUCTION_BACKUP_MODE=simulate` cifra, confere e restaura um pacote fictício, sem autorização de produção. A leitura do laboratório só entra na simulação com chave de serviço; uma chave pública não é tratada como cópia concluída. A cópia efetiva exige URL de produção, chave própria, cifra e destino local ou Drive já autorizado. Auth, Vault e segredos ficam fora do pacote e precisam de guarda separada. Uma execução do workflow sem Drive ou sem chave termina em falha com a frase “Backup não executado”, para não parecer uma cópia concluída. Esta etapa executou `validate` e `simulate` localmente e recusou `execute`. Não leu o banco real nem enviou dados ao Drive.
+`scripts/backup/production.ts` é a rotina de produção. A criação da cópia exige `PRODUCTION_BACKUP_AUTHORIZED=1` e `PRODUCTION_BACKUP_EXECUTE=1`. A restauração de produção exige outras travas: `PRODUCTION_RESTORE_AUTHORIZED=1` e `PRODUCTION_RESTORE_EXECUTE=1`. A autorização de backup não libera a restauração.
+
+`PRODUCTION_BACKUP_MODE=validate` só confere a configuração. Informa cada item ausente, distingue validação incompleta, validação parcial e configuração pronta para execução, e não lê o banco. `PRODUCTION_BACKUP_MODE=simulate` cifra, confere e restaura um pacote fictício, sem autorização de produção. `PRODUCTION_BACKUP_MODE=rehearse` abre um pacote escolhido e pode repor os dados só no ambiente segregado, sem escrever em produção.
+
+A restauração e o ensaio exigem seleção explícita com `PRODUCTION_BACKUP_FILE`, `PRODUCTION_DRIVE_FILE_NAME` ou `PRODUCTION_DRIVE_FILE_ID`. O último arquivo disponível não é escolhido sozinho.
+
+Um pacote no Google Drive inclui o `.bin`, o `.sha256` e o `.meta.json`. O procedimento oficial baixa esses três arquivos, confere o hash, decifra, valida o manifesto e só então restaura. A leitura do laboratório só entra na simulação com chave de serviço; uma chave pública não é tratada como cópia concluída. Auth, Vault e segredos ficam fora do pacote e precisam de guarda separada.
+
+O workflow `.github/workflows/backup.yml` continua exclusivo do laboratório. O workflow `.github/workflows/production-backup.yml` fica separado e desativado até `PRODUCTION_BACKUP_ENABLED=true` e autorização específica. Esta etapa não executou backup nem restauração de produção. Não leu o banco real nem enviou dados ao Drive.
 
 ## Limites após a consolidação
 
-A rotina recusa uma chave pública no modo integral. A exportação pelo REST não cobre o esquema private, inclusive as condições de contratos, o histórico de acertos e as marcações de demonstração. A conta administrativa, tokens e hashes de senha são excluídos. Uma restauração de produção exige cópia protegida adicional dessas estruturas e dos objetos do Storage. O teste local de pacote cifrado verifica um vínculo fictício e um arquivo e rejeita adulteração, sem escrever no banco ou no Drive.
+A rotina recusa uma chave pública no modo integral. A exportação pelo REST não cobre o esquema private, inclusive as condições de contratos, o histórico de acertos e as marcações de demonstração. A conta administrativa, tokens e hashes de senha são excluídos. Uma restauração de produção exige cópia protegida adicional dessas estruturas e dos objetos do Storage. O teste local de pacote cifrado verifica um vínculo fictício e um arquivo e rejeita adulteração, sem escrever no banco ou no Drive. Outro teste recupera um pacote equivalente ao enviado ao Drive, com os arquivos de integridade.
 
 ## O que foi provado
 
@@ -30,17 +46,20 @@ O destino previsto é uma pasta vazia no Google Drive, com os 15 GB gratuitos da
 
 Essa autorização ainda não foi feita. Nada foi enviado ao Drive, nem dado fictício.
 
-O GitHub não guarda o arquivo. O workflow diário usa o mesmo script, mas só lê o banco quando a chave, a credencial do projeto isolado e o Drive estão autorizados. O agendamento do GitHub passa a valer quando o workflow estiver na branch padrão.
+O GitHub não guarda o arquivo. O workflow diário do laboratório usa o mesmo script, mas só lê o banco quando a chave, a credencial do projeto isolado e o Drive estão autorizados. O agendamento do GitHub passa a valer quando o workflow estiver na branch padrão.
 
 ## Como restaurar
 
 1. Ter a mesma `BACKUP_KEY`.
-2. Conferir o SHA-256. O script faz isso antes de decifrar.
-3. Rodar a restauração primeiro no projeto isolado, com `BACKUP_APPLY=1`.
-4. Conferir o vínculo do horário com a cliente, o pagamento com o salão e o SHA-256 do arquivo.
-5. Recolocar usuários do Auth, tokens e chaves, que ficam de fora da cópia.
-6. Só repetir o procedimento no banco que voltará ao ar depois de uma autorização explícita.
+2. Escolher explicitamente o pacote. Não usar o último arquivo por omissão.
+3. Conferir o SHA-256 e o `.meta.json`. O script faz isso antes de decifrar. No Drive, baixar também esses arquivos de integridade.
+4. Ensaiar primeiro no ambiente segregado com `PRODUCTION_BACKUP_MODE=rehearse`, sem escrever em produção.
+5. Conferir o vínculo do horário com a cliente, o pagamento com o salão e o SHA-256 do arquivo.
+6. Recolocar usuários do Auth, tokens, chaves, estrutura, funções, políticas e esquemas privados, que ficam de fora da exportação pela API.
+7. Só repetir o procedimento no banco de produção depois de `PRODUCTION_RESTORE_AUTHORIZED=1`, `PRODUCTION_RESTORE_EXECUTE=1` e autorização explícita.
 
 ## O que ainda depende de autorização
 
 A cópia automática de tudo o que está no projeto isolado precisa da chave `service_role` desse projeto, guardada fora do repositório, e da pasta no Drive. Sem isso, a rotina não lê o banco no GitHub. A meta de perder no máximo um dia de dados passa a valer quando essa cópia diária estiver saindo.
+
+A cópia e a restauração de produção continuam desligadas. Faltam autorização específica, chave de produção, Drive, destino segregado de recuperação com dados reais e a cópia completa de PostgreSQL. O workflow de produção permanece desativado. O laboratório `saloniza-testes` não recebe dados reais.
