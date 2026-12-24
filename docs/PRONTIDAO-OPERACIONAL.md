@@ -2,18 +2,9 @@
 
 Base conferida em 24/12/2026. A candidata está na branch `seguranca-lancamento`. A produção permanece em `8fa10a3`. Este checklist complementa [o procedimento de publicação](PUBLICACAO-SALONIZA.md) e o [manual do proprietário](MANUAL-DO-PROPRIETARIO.md). Nenhum valor de credencial entra neste arquivo.
 
-## Autorização consolidada, ainda pendente
+## Janela de 24/12/2026
 
-Nada abaixo foi executado em produção. A janela só começa depois de uma autorização única do proprietário cobrindo estes itens:
-
-1. Guardar a chave de serviço do laboratório e a chave de produção fora do chat.
-2. Autorizar a cópia restaurável de produção no destino local `D:\PROJETO\salesops-backups\producao`, mais o dump completo de PostgreSQL, Auth e Vault.
-3. Autorizar as migrações ausentes, na ordem da seção da janela.
-4. Autorizar a contenção das fotos internas em duas fases: copiar para `salon-private` e só depois remover a origem pública.
-5. Autorizar a publicação do SHA da candidata, sem ligar cobrança obrigatória e sem reutilizar a assinatura Sandbox que aponta para um salão de produção.
-6. Ativar a verificação em duas etapas no GitHub e preencher razão social, CNPJ, endereço e encarregado.
-
-Enquanto essa autorização não chegar, `main`, DNS, banco de produção, fotos públicas e cobrança real permanecem como estão.
+A autorização dos itens 1 a 5 foi usada. Backup cifrado e restaurado. Migrações aplicadas. SHA `6608455` publicado em `https://saloniza.com`. Cobrança obrigatória permanece desligada. A contenção das fotos internas não foi concluída: falta a chave de serviço da produção, e o painel do Supabase pediu MFA. GitHub 2FA e dados jurídicos continuam com o proprietário.
 
 ## Antes de autorizar a janela
 

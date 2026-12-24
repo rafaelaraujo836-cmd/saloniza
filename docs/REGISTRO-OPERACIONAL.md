@@ -4,9 +4,9 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 
 ## Estado recuperado
 
-- Branch local e remota no início desta etapa: `seguranca-lancamento` em `a19a6d9`.
-- `origin/main` permanece em `8fa10a3`.
-- Laboratório: `saloniza-testes` / `pmxinsxnkjampxotsiek`. Produção: `lwtmajevcszsnhirowkx`, somente leitura.
+- Candidata publicada: `seguranca-lancamento` em `6608455`.
+- `origin/main` no Git ainda aponta para `8fa10a3`. A produção na Vercel já serve `6608455` em `https://saloniza.com`.
+- Laboratório: `saloniza-testes` / `pmxinsxnkjampxotsiek`. Produção: `lwtmajevcszsnhirowkx`.
 
 ## Progresso
 
@@ -14,12 +14,12 @@ Atualizado em 24/12/2026. Sem segredos, tokens, telefones ou valores de variáve
 | --- | --- | --- |
 | Recuperação do repositório | concluída | Branch, histórico e alterações locais conferidos. |
 | Segurança e isolamento | parcial | RLS pública ativa. Funções de dono recusam chave anônima. Isolamento autenticado entre dois titulares não foi refeito sem senha de laboratório no ambiente. |
-| Fotos internas | P0 aberto | Produção ainda serve fotos de cliente e de antes/depois no bucket público. Nada foi movido nem apagado. |
+| Fotos internas | P0 aberto | `salon-private` existe e está privado. As fotos internas continuam no bucket público porque a chave de serviço não estava disponível e o painel do Supabase pediu MFA. Nada foi apagado. |
 | Asaas Sandbox | parcial | Webhook do Preview recusa token ausente ou inválido. Pagamento inexistente passa a ser ignorado no código da candidata. Estorno não foi aprovado. |
 | Funcional e landing | concluída no Preview | Landing, login já autenticado do laboratório, agenda, clientes, financeiro, galeria, assinatura, termos, privacidade e link público conferidos. |
 | LGPD | parcial | Páginas existem. Razão social, CNPJ, endereço e encarregado continuam pendentes. |
-| Backup | parcial | Destino local preparado. Pacote QA e simulação de produção restauraram. Cópia real de produção e cópia integral do laboratório continuam desligadas. |
-| Produção | somente leitura | Última migração `20261212230358`. Sem `salon-private`. `/api/health` ainda redireciona para `/login`. Aguardando autorização consolidada. |
+| Backup | concluído para a janela | Pacote cifrado em `D:\PROJETO\salesops-backups\producao\sealed`. Restauração local conferiu 2 salões, 10 clientes, 3 contas Auth, 4 identidades, Vault vazio e 20 arquivos. |
+| Produção | publicada | Migrações até `consolidation_0700` aplicadas. 2 salões, 10 clientes e 3 contas preservados. `require_subscription=false`. `/api/health` responde `{"ok":true}`. |
 
 ## Evidências desta execução
 
