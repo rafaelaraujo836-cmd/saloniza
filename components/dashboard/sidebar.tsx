@@ -95,7 +95,7 @@ export function Sidebar({ activeSection, onSectionChange, collapsed, onCollapsed
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 z-40 flex h-dvh w-[260px] flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 ease-out lg:h-screen",
+        "pwa-safe-sidebar fixed left-0 top-0 z-40 flex h-dvh w-[260px] flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 ease-out lg:h-screen",
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         collapsed ? "lg:w-[72px]" : "lg:w-[260px]"
       )}
