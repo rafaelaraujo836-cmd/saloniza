@@ -12,7 +12,12 @@ export const metadata: Metadata = {
   },
 }
 
-export const viewport: Viewport = { themeColor: "#143d36" }
+export const viewport: Viewport = {
+  themeColor: "#143d36",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
   return children

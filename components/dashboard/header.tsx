@@ -71,7 +71,7 @@ export function Header({ activeSection, onOpenMenu }: HeaderProps) {
   const [searchFocused, setSearchFocused] = useState(false)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-sm lg:flex lg:h-16 lg:items-center lg:justify-between lg:gap-4 lg:px-6 lg:py-0">
+    <header className="pwa-safe-header sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-sm lg:flex lg:h-16 lg:items-center lg:justify-between lg:gap-4 lg:px-6 lg:py-0">
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"

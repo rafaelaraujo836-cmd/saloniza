@@ -217,7 +217,7 @@ export function StaffPortal({ slug }: { slug: string }) {
   if (board?.blocked === "subscription") {
     return (
       <div className="min-h-screen bg-background">
-        <header className="border-b border-border px-4 py-4 sm:px-6">
+        <header className="pwa-safe-staff-header border-b border-border px-4 py-4 sm:px-6">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <div>
               <p className="text-xs text-muted-foreground">{board.salon}</p>
@@ -239,7 +239,7 @@ export function StaffPortal({ slug }: { slug: string }) {
     const total = board.commissions.reduce((sum, item) => sum + Number(item.amount || 0), 0)
     return (
       <div className="min-h-screen bg-background">
-        <header className="border-b border-border px-4 py-4 sm:px-6">
+        <header className="pwa-safe-staff-header border-b border-border px-4 py-4 sm:px-6">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
             <div>
               <p className="text-xs text-muted-foreground">{board.salon}</p>
