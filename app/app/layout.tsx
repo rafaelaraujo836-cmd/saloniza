@@ -12,7 +12,12 @@ export const metadata: Metadata = {
   },
 }
 
-export const viewport: Viewport = { themeColor: "#171217" }
+export const viewport: Viewport = {
+  themeColor: "#171217",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
 
 export default function SalonAppLayout({ children }: { children: React.ReactNode }) {
   return children
