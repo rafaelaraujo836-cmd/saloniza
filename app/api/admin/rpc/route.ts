@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { adminSessionState } from "@/lib/admin/session-policy"
 import { adminRpcAllowed } from "@/lib/admin/guard"
 import { adminRpc, readAdminCookie } from "@/lib/admin/server"
 
@@ -17,7 +18,16 @@ export async function POST(request: Request) {
   const recovery = fn === "admin_prepare_recovery"
   if (!recovery) {
     const token = await readAdminCookie()
-    if (!token || (await adminRpc<boolean>("admin_session_ok", { p_token: token })).data !== true) {
+    if (!token) {
+      return NextResponse.json({ error: "Sessão expirada." }, { status: 401, headers: { "cache-control": "no-store" } })
+    }
+    const session = await adminRpc<boolean>("admin_session_ok", { p_token: token })
+      .catch(() => ({ data: null, error: "Sessão indisponível." }))
+    const state = adminSessionState(session)
+    if (state === "unavailable") {
+      return NextResponse.json({ error: "Não foi possível verificar o acesso. Tente novamente." }, { status: 503, headers: { "cache-control": "no-store" } })
+    }
+    if (state === "expired") {
       return NextResponse.json({ error: "Sessão expirada." }, { status: 401, headers: { "cache-control": "no-store" } })
     }
     args.p_token = token

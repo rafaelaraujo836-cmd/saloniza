@@ -4,6 +4,7 @@ import { CurrencyValue } from "@/components/currency-value"
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
+import dynamic from "next/dynamic"
 import { eachDayOfInterval, format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
@@ -27,17 +28,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { AdminEventsPage } from "@/components/admin/admin-events"
-import { AdminSecurity } from "@/components/admin/admin-security"
 import { adminCall, clearAdminToken } from "@/lib/admin"
 import { createClient } from "@/lib/supabase/client"
 import { getSupabaseEnv } from "@/lib/supabase/env"
 import { adminPageHref, parseAdminPage, type AdminPageId } from "@/lib/admin-page"
 import { ActivityNotices, type ActivityNotice } from "@/components/activity-notices"
-import { AdminFinancePage } from "@/components/admin/admin-finance"
-import { AdminReferralsPage } from "@/components/admin/admin-referrals"
-import { AdminLeadsPage } from "@/components/admin/admin-leads"
-import { AdminTrafficPage } from "@/components/admin/admin-traffic"
 import { DonutChart } from "@/components/dashboard/donut-chart"
 import { DateInput } from "@/components/salon/date-input"
 import { windowAround } from "@/lib/booking"
@@ -47,6 +42,17 @@ import { asTrafficId } from "@/lib/traffic"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { cn } from "@/lib/utils"
 import { InstallSalonizaButton } from "@/components/pwa/install-saloniza"
+
+function AdminSectionLoading() {
+  return <p className="text-sm text-muted-foreground" role="status">Carregando...</p>
+}
+
+const AdminEventsPage = dynamic(() => import("@/components/admin/admin-events").then(m => m.AdminEventsPage), { loading: AdminSectionLoading })
+const AdminSecurity = dynamic(() => import("@/components/admin/admin-security").then(m => m.AdminSecurity), { loading: AdminSectionLoading })
+const AdminFinancePage = dynamic(() => import("@/components/admin/admin-finance").then(m => m.AdminFinancePage), { loading: AdminSectionLoading })
+const AdminReferralsPage = dynamic(() => import("@/components/admin/admin-referrals").then(m => m.AdminReferralsPage), { loading: AdminSectionLoading })
+const AdminLeadsPage = dynamic(() => import("@/components/admin/admin-leads").then(m => m.AdminLeadsPage), { loading: AdminSectionLoading })
+const AdminTrafficPage = dynamic(() => import("@/components/admin/admin-traffic").then(m => m.AdminTrafficPage), { loading: AdminSectionLoading })
 
 type PageId = AdminPageId
 type RangeId = "today" | "week" | "month" | "days90" | "custom"
@@ -196,6 +202,7 @@ function ConfirmAction({ request, onClose }: { request: ConfirmRequest | null; o
 export function AdminPanel({ initialPage }: { initialPage: PageId }) {
   const router = useRouter()
   const [ready, setReady] = useState(false)
+  const [sessionUnavailable, setSessionUnavailable] = useState(false)
   const [token, setToken] = useState("")
   const [googleChallenge, setGoogleChallenge] = useState("")
   const [page, setPage] = useState<PageId>(initialPage)
@@ -234,7 +241,10 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
     clearAdminToken()
     let active = true
     fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" })
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error("Sessão indisponível.")
+        return response.json()
+      })
       .then(async (data: { authenticated?: boolean }) => {
         if (!active) return
         if (data.authenticated) {
@@ -250,6 +260,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
         })
         const payload = await google.json().catch(() => ({})) as { ok?: boolean; challenge?: string; error?: string }
         if (!active) return
+        if (google.status >= 500) throw new Error("Sessão indisponível.")
         if (payload.challenge) setGoogleChallenge(payload.challenge)
         if (payload.error) toast.error(payload.error)
         setToken(payload.ok ? "session" : "")
@@ -258,6 +269,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
       .catch(() => {
         if (!active) return
         setToken("")
+        setSessionUnavailable(true)
         setReady(true)
       })
     return () => {
@@ -273,7 +285,14 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
       last = Date.now()
       void fetch("/api/admin/session", { method: "PATCH" }).then(r => {
         if (r.status === 401) setToken("")
-      }).catch(() => setToken(""))
+        else if (!r.ok) {
+          setSessionUnavailable(true)
+          setToken("")
+        }
+      }).catch(() => {
+        setSessionUnavailable(true)
+        setToken("")
+      })
     }
     function restore(event: PageTransitionEvent) {
       if (event.persisted) window.location.reload()
@@ -357,6 +376,18 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
 
   if (!ready) {
     return <p className="min-h-screen bg-background p-8 text-sm text-muted-foreground">Carregando o painel...</p>
+  }
+
+  if (sessionUnavailable) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-background p-6 text-foreground">
+        <section className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6" role="alert">
+          <h1 className="text-lg font-semibold">Não foi possível confirmar sua sessão</h1>
+          <p className="text-sm text-muted-foreground">Verifique sua conexão e tente novamente. Seu login não foi encerrado por esta falha.</p>
+          <Button className="w-full" onClick={() => window.location.reload()}>Tentar novamente</Button>
+        </section>
+      </main>
+    )
   }
 
   if (!token) {
@@ -856,6 +887,26 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
   const [chartDay, setChartDay] = useState<string | null>(null)
   const [paymentDay, setPaymentDay] = useState<string | null>(null)
   const [expenses, setExpenses] = useState<SpendRow[]>([])
+  const dashboardInFlight = useRef(new Map<string, Promise<DashboardData>>())
+
+  // The two initial cards use the same range. Share only in-flight reads,
+  // never cache administrative data persistently or across sessions.
+  function requestDashboard(range: { start: string; end: string }) {
+    const key = `${token}:${range.start}:${range.end}`
+    const existing = dashboardInFlight.current.get(key)
+    if (existing) return existing
+    const pending = adminCall<DashboardData>("admin_dashboard", {
+      p_token: token,
+      p_start: range.start,
+      p_end: range.end,
+    })
+    dashboardInFlight.current.set(key, pending)
+    const clear = () => {
+      if (dashboardInFlight.current.get(key) === pending) dashboardInFlight.current.delete(key)
+    }
+    void pending.then(clear, clear)
+    return pending
+  }
 
   function focusChartDay(iso: string) {
     setChartDay(iso || null)
@@ -875,16 +926,14 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
     setSpan(range)
     setLoading(true)
     try {
-      const result = await adminCall<DashboardData>("admin_dashboard", {
-        p_token: token,
-        p_start: range.start,
-        p_end: range.end,
-      })
-      const finance = await adminCall<{ expenses?: Array<{ amount: number; spent_at: string; tag?: string; traffic?: string }> }>("admin_platform_finance", {
-        p_token: token,
-        p_start: range.start,
-        p_end: range.end,
-      })
+      const [result, finance] = await Promise.all([
+        requestDashboard(range),
+        adminCall<{ expenses?: Array<{ amount: number; spent_at: string; tag?: string; traffic?: string }> }>("admin_platform_finance", {
+          p_token: token,
+          p_start: range.start,
+          p_end: range.end,
+        }),
+      ])
       setData({
         totals: Array.isArray(result?.totals) ? result.totals.map((item) => ({ ...item, amount: money(item.amount) })) : [],
         total: money(result?.total),
@@ -913,11 +962,7 @@ function DashboardPage({ token, onExpired, pulse, query }: { token: string; onEx
     const range = next === "all" ? { start: "2000-01-01", end: "2100-12-31" } : rangeFor(next, start, end)
     setValueLoading(true)
     try {
-      const result = await adminCall<DashboardData>("admin_dashboard", {
-        p_token: token,
-        p_start: range.start,
-        p_end: range.end,
-      })
+      const result = await requestDashboard(range)
       setCompanyValue(next === "all" ? money(result?.company_value) : money(result?.total))
     } catch (error) {
       fail(error)
