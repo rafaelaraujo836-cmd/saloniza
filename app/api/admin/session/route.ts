@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { adminSessionState } from "@/lib/admin/session-policy"
 import { isAdminMfaChallenge, isAdminSessionToken } from "@/lib/security/admin-token"
 import { ADMIN_COOKIE, adminCookieOptions, adminRpc, readAdminCookie } from "@/lib/admin/server"
 
@@ -10,15 +11,23 @@ export async function GET() {
   const token = await readAdminCookie()
   if (!token) return noStore({ authenticated: false })
   const result = await adminRpc<boolean>("admin_session_ok", { p_token: token }, { touch: false })
-  const response = noStore({ authenticated: result.data === true })
-  if (result.data !== true) response.cookies.set(ADMIN_COOKIE, "", { ...adminCookieOptions(), maxAge: 0 })
+    .catch(() => ({ data: null, error: "Sessão indisponível." }))
+  const state = adminSessionState(result)
+  if (state === "unavailable") return noStore({ error: "Não foi possível verificar a sessão. Tente novamente." }, 503)
+  const response = noStore({ authenticated: state === "valid" })
+  if (state === "expired") response.cookies.set(ADMIN_COOKIE, "", { ...adminCookieOptions(), maxAge: 0 })
+  else response.cookies.set(ADMIN_COOKIE, token, adminCookieOptions())
   return response
 }
 
 export async function PATCH() {
   const token = await readAdminCookie()
-  const valid = token && (await adminRpc<boolean>("admin_session_ok", { p_token: token }, { touch: true })).data
-  return noStore({ authenticated: !!valid }, valid ? 200 : 401)
+  if (!token) return noStore({ authenticated: false }, 401)
+  const result = await adminRpc<boolean>("admin_session_ok", { p_token: token }, { touch: true })
+    .catch(() => ({ data: null, error: "Sessão indisponível." }))
+  const state = adminSessionState(result)
+  if (state === "unavailable") return noStore({ error: "Não foi possível verificar a sessão. Tente novamente." }, 503)
+  return noStore({ authenticated: state === "valid" }, state === "valid" ? 200 : 401)
 }
 
 export async function POST(request: Request) {

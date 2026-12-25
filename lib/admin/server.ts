@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 import { getSupabaseEnv } from "@/lib/supabase/env"
+import { ADMIN_COOKIE_MAX_AGE_SECONDS } from "@/lib/admin/session-policy"
 
 export const ADMIN_COOKIE = "saloniza-admin"
 
@@ -9,6 +10,7 @@ export function adminCookieOptions() {
     sameSite: "strict" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
+    maxAge: ADMIN_COOKIE_MAX_AGE_SECONDS,
   }
 }
 
