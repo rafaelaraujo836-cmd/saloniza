@@ -375,7 +375,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
       ) : null}
       <aside
         className={cn(
-          "fixed left-0 top-0 z-40 flex h-dvh w-[260px] flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-300 lg:h-screen lg:translate-x-0",
+          "pwa-safe-sidebar fixed left-0 top-0 z-40 flex h-dvh w-[260px] flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-300 lg:h-screen lg:translate-x-0",
           menuOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -423,7 +423,7 @@ export function AdminPanel({ initialPage }: { initialPage: PageId }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col lg:ml-[260px]">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-sm lg:flex lg:h-16 lg:items-center lg:justify-between lg:gap-4 lg:px-6 lg:py-0">
+        <header className="pwa-safe-header sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-sm lg:flex lg:h-16 lg:items-center lg:justify-between lg:gap-4 lg:px-6 lg:py-0">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
