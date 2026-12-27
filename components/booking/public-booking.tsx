@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ChevronDown } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
+import { createPublicBookingClient } from "@/lib/supabase/client"
 import { availableChainSlots, availableSlots, chainStarts, hoursForDate, isPastStart, normalizeDayHours, saoPauloClock, type BusyBlock } from "@/lib/booking"
 import type { DayHours } from "@/lib/types"
 import { CpfInput } from "@/components/salon/cpf-input"
@@ -120,7 +120,7 @@ export function PublicBooking({ slug }: { slug: string }) {
   const employeeChoices = staff.length > 1 ? (catalog?.employees || []).filter((item) => staff.includes(item.id)) : catalog?.employees || []
 
   useEffect(() => {
-    const supabase = createClient()
+    const supabase = createPublicBookingClient()
     supabase.rpc("public_booking_catalog", { p_slug: slug }).then(({ data, error: loadError }) => {
       if (loadError || !data) {
         setMissing(true)
@@ -150,7 +150,7 @@ export function PublicBooking({ slug }: { slug: string }) {
     setBusyState("loading")
     setBlocks([])
     setTime("")
-    const supabase = createClient()
+    const supabase = createPublicBookingClient()
     supabase.rpc("public_booking_busy", { p_slug: slug, p_date: date }).then(({ data, error: loadError }) => {
       if (cancelled) return
       if (loadError) {
@@ -186,7 +186,7 @@ export function PublicBooking({ slug }: { slug: string }) {
     }
     let cancelled = false
     const timer = window.setTimeout(() => {
-      const supabase = createClient()
+      const supabase = createPublicBookingClient()
       supabase.rpc("public_my_bookings", { p_slug: slug, p_phone: phoneDigits, p_code: bookingCode }).then(({ data, error: loadError }) => {
         if (cancelled) return
         if (loadError) {
@@ -286,7 +286,7 @@ export function PublicBooking({ slug }: { slug: string }) {
     }
     setPending(true)
     setError("")
-    const supabase = createClient()
+    const supabase = createPublicBookingClient()
     const payload = {
       p_slug: slug,
       p_service_id: (held ? service?.id : chain[0]?.service.id) || "",
@@ -797,7 +797,7 @@ export function PublicBooking({ slug }: { slug: string }) {
                       className="mt-2"
                       disabled={pending}
                       onClick={async () => {
-                        const supabase = createClient()
+                        const supabase = createPublicBookingClient()
                         const result = await supabase.rpc("public_cancel_booking", { p_slug: slug, p_phone: phoneDigits, p_id: row.id, p_code: bookingCode })
                         if (result.error || result.data !== true) {
                           setMineNote("Não foi possível cancelar esse horário.")

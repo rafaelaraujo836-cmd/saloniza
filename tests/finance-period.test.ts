@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { readFileSync } from "node:fs"
 import { financePeriod } from "../lib/finance-period.ts"
 import type { Product } from "../lib/types.ts"
 
@@ -49,4 +50,10 @@ test("o período soma o que foi recebido e o que foi lançado, sem duplicar a de
   assert.equal(period.commissionsPaid, 0)
   assert.equal(period.cashBalance, 150 - 455 + 15)
   assert.equal(period.result, 100 + 20 + 30 - 20 - 40 - 80 - 300 - 15)
+})
+
+test("o painel administrativo ignora pagamento estornado nos totais", () => {
+  const sql = readFileSync("supabase/migrations/20261227045000_admin_finance_exclude_reversed.sql", "utf8")
+  assert.equal(sql.includes("reversed_at is null"), true)
+  assert.equal(sql.includes("admin_dashboard"), true)
 })

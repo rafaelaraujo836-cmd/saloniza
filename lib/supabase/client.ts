@@ -26,3 +26,26 @@ function makeClient(profile: AuthProfile) {
     },
   })
 }
+
+let publicBookingClient: ReturnType<typeof makeClient> | null = null
+
+export function createPublicBookingClient() {
+  if (publicBookingClient) return publicBookingClient
+  const env = getSupabaseEnv()
+  if (!env) throw new Error("Supabase não configurado")
+  publicBookingClient = createBrowserClient(env.url, env.key, {
+    isSingleton: false,
+    cookieOptions: {
+      name: "saloniza-public-booking",
+      path: "/",
+      sameSite: "lax",
+      secure: typeof window !== "undefined" && window.location.protocol === "https:",
+    },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+  return publicBookingClient
+}

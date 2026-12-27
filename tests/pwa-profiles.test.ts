@@ -19,6 +19,12 @@ test("Os três manifestos iniciam no próprio escopo com ícones PNG de tamanho 
   assert.equal(icons.size, 3)
 })
 
+test("O link público de agendamento não reutiliza a sessão do proprietário", () => {
+  const source = readFileSync("components/booking/public-booking.tsx", "utf8")
+  assert.equal(source.includes("createPublicBookingClient"), true)
+  assert.equal(source.includes("createClient("), false)
+})
+
 test("Área do salão, link profissional e recuperação administrativa usam cookies distintos", () => {
   const profiles = ["/app", "/profissional/equipe", "/admin/redefinir-senha", "/admin"].map(authProfileFromPath)
   assert.equal(new Set(profiles.map(authCookieName)).size, 4)
