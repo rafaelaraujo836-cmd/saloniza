@@ -6,4 +6,5 @@ test("a chave do Asaas perde só a barra de escape do cifrão", () => {
   assert.equal(normalizeAsaasKey("\\$aact_exemplo"), "$aact_exemplo")
   assert.equal(normalizeAsaasKey("\"$aact_exemplo\""), "$aact_exemplo")
   assert.equal(normalizeAsaasKey("$aact_exemplo"), "$aact_exemplo")
+  assert.equal(normalizeAsaasKey("aact_exemplo"), "$aact_exemplo")
 })

@@ -19,6 +19,7 @@ export function normalizeAsaasKey(raw: string) {
     key = key.slice(1, -1).trim()
   }
   if (key.startsWith("\\$")) key = key.slice(1)
+  if (key.startsWith("aact_")) key = "$" + key
   return key
 }
 

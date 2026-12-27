@@ -31,8 +31,14 @@ jobs:
           HEALTHCHECK_KEY: ${{ secrets.HEALTHCHECK_KEY }}
           PROBE: ${{ github.event.inputs.probe || 'agendado' }}
         run: node scripts/monitor/health.mjs
+      - id: production
+        continue-on-error: true
+        env:
+          HEALTHCHECK_URL: https://saloniza.com/api/health
+          PROBE: ${{ github.event.inputs.probe || 'agendado' }}
+        run: node scripts/monitor/health.mjs
       - name: Abrir alerta de falha
-        if: steps.check.outputs.state == 'down'
+        if: steps.check.outputs.state == 'down' || steps.production.outputs.state == 'down'
         uses: actions/github-script@v8
         with:
           script: |
@@ -43,7 +49,7 @@ jobs:
                 repo: context.repo.repo,
                 name: label,
                 color: "b60205",
-                description: "Alerta de disponibilidade do ambiente isolado"
+                description: "Alerta de disponibilidade da Saloniza"
               })
             } catch (error) {}
             const open = await github.rest.issues.listForRepo({
@@ -56,13 +62,13 @@ jobs:
               await github.rest.issues.create({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                title: "Disponibilidade: o ambiente isolado não respondeu",
+                title: "Disponibilidade: a Saloniza não respondeu",
                 labels: [label],
                 body: "A checagem de saúde falhou. Nenhum dado de salão entra neste alerta. Uma execução seguinte bem-sucedida fecha este aviso."
               })
             }
       - name: Avisar a recuperação
-        if: steps.check.outputs.state == 'up'
+        if: steps.production.outputs.state == 'up' && steps.check.outputs.state != 'down'
         uses: actions/github-script@v8
         with:
           script: |
@@ -88,5 +94,5 @@ jobs:
               })
             }
       - name: Preservar a falha do job
-        if: steps.check.outputs.state == 'down'
+        if: steps.check.outputs.state == 'down' || steps.production.outputs.state == 'down'
         run: exit 1

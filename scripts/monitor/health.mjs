@@ -12,7 +12,8 @@ function finish(state) {
   process.exitCode = state === "down" ? 1 : 0
 }
 
-if (!url || !key) {
+const publicHealth = url.startsWith("https://") && url.includes("/api/health")
+if (!url || (!key && !publicHealth)) {
   finish(probe === "agendado" ? "skip" : "down")
 } else {
 
