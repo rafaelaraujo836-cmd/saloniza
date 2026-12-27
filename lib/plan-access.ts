@@ -20,7 +20,7 @@ const ACCESS: Record<SubscriptionPlanId, PlanAccess> = {
   },
   professional: {
     employeeLimit: null,
-    clientLimit: null,
+    clientLimit: 250,
     products: true,
     gallery: true,
     whatsappIntegration: false,

@@ -89,7 +89,7 @@ export function PeopleSection({ mode = "both" }: { mode?: "employees" | "clients
                   return
                 }
                 if (tab === "clients" && access.clientLimit != null && listedClients >= access.clientLimit) {
-                  toast.error(`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} permite até ${access.clientLimit} clientes. O Profissional libera sem limite.`)
+                  toast.error(`O plano ${planLabel(salon.effective_plan ?? salon.subscription_plan)} permite até ${access.clientLimit} clientes. O Business libera sem limite.`)
                   return
                 }
                 if (tab === "employees") setEmployeeOpen("new")
